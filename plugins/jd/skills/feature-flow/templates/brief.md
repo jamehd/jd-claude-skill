@@ -62,7 +62,7 @@ Production switch: <feature flag or switch that keeps this off in production unt
 
 ## Acceptance scenarios
 
-See [acceptance.md](acceptance.md). Count: <n> new, <n> intersection; <n> in `gate`, <n> in `nightly`.
+See [acceptance.md](acceptance.md). Count: <n> new, <n> intersection; <n> in `gate`, <n> in `nightly`, <n> in `owner` (need the acceptance environment's real data; checked by the owner at Gate B, no automated test).
 
 ## Open questions for the owner
 
@@ -74,4 +74,4 @@ See [acceptance.md](acceptance.md). Count: <n> new, <n> intersection; <n> in `ga
 - <screenshots / recordings for UI scenarios>
 - Audit summary
 - Quality budgets: measured value against each budget
-- Try-it guide for the acceptance environment
+- Try-it guide for the acceptance environment with the owner's own accounts, `owner` scenarios first, and the scenarios one owner account cannot cover there

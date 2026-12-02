@@ -7,7 +7,8 @@ recreate it.
 
 Only when the input explicitly accepts the feature.
 
-1. Fill the verdict table with ok for every scenario.
+1. Fill the verdict table with ok for every scenario, `owner` scenarios included (they are checked
+   only here, on `acceptance.environment`).
 2. Check the branch is pushed and the report's verification is green. If `git.main` moved since
    the build, rebase and re-run `build.md` step 7 (a counted cycle); a conflict that is not
    mechanical → stop with a stop report.
@@ -46,7 +47,8 @@ Only when the input explicitly accepts the feature.
 
 1. Append the `rework` `start` flow event. Record each note against its scenario, with a reason slug from `references/reasons.md` (several distinct slugs, comma-separated, when the round's notes differ); increment `reworkRound` in `feature.md` and the report.
 2. Within `limits.rework_rounds`: add a rework history row (including its Reason column), set `building`, continue with
-   `build.md` limited to the notes. Under `pull-request`, keep the existing PR open: push the
+   `build.md` limited to the notes. Its step 9 starts the acceptance environment again (the
+   `acceptance_*` actions when set) and step 11 names it, with the `owner` scenarios first. Under `pull-request`, keep the existing PR open: push the
    rework commits to the same feature branch and note the round in the PR.
 3. Beyond `limits.rework_rounds`: change no code. Set `stopped`, write a stop report comparing the
    notes with the brief and scenarios, propose brief corrections, and ask the owner to decide.

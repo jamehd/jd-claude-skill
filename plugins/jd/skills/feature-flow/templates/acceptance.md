@@ -4,7 +4,7 @@ Scenario IDs are permanent. Changing or retiring one needs owner approval in a b
 
 | ID | Given | When | Then | Timing | Suite | Automated test |
 |---|---|---|---|---|---|---|
-| <ID>-S1 | <starting state> | <action by a person or system> | <result observable in the acceptance environment> | <e.g. within 10 s> | <gate / nightly> | <test name, filled at build> |
+| <ID>-S1 | <starting state> | <action by a person or system> | <result observable in the acceptance environment> | <e.g. within 10 s> | <gate / nightly / owner> | <test name, filled at build; `owner check` for suite owner> |
 
 ## Quality budgets
 
@@ -16,6 +16,11 @@ like any other scenario once accepted.
 | <ID>-Q1 | <e.g. p95 latency of check-in API> | <e.g. < 200 ms> | <e.g. 50 sites x 100 clients> | <test_load> | <gate / nightly> | <test name, filled at build> |
 
 ## Try it yourself
+
+Where: <acceptance.environment>, with your own accounts there. Start it: <acceptance_* actions, or dev_* when none>.
+`owner` scenarios first: they need this environment's real data and are checked only by you.
+
+Not coverable here with one owner account: <scenario IDs and why, e.g. needs a second role / a state the real data lacks; covered by the automated suite instead / none>.
 
 ### <ID>-S1 — <short title>
 

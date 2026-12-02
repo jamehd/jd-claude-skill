@@ -35,6 +35,11 @@ const DEFAULTS = {
 
 const HEAVY_MEASUREMENTS = ['build', 'release']
 
+export const SCENARIO_SUITES = ['gate', 'nightly', 'owner']
+
+const ACCEPTANCE_ACTIONS = ['acceptance_up', 'acceptance_seed', 'acceptance_run']
+const DEV_ACTIONS = ['dev_up', 'dev_seed', 'dev_run']
+
 const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
 
 function kindOf(v) {
@@ -85,6 +90,19 @@ export function loadProjectConfig(repoRoot) {
       key: 'quality.heavy_measurements'
     })
   }
+  if (config.actions !== undefined && !isPlainObject(config.actions)) {
+    throw new ProjectConfigError(`${file}: "actions" must be a mapping`, { file, key: 'actions' })
+  }
+  for (const name of ACCEPTANCE_ACTIONS) {
+    const action = config.actions?.[name]
+    if (action === undefined) continue
+    if (!isPlainObject(action) || typeof action.run !== 'string' || !action.run) {
+      throw new ProjectConfigError(`${file}: "actions.${name}" must be a mapping with a "run" string`, {
+        file,
+        key: `actions.${name}`
+      })
+    }
+  }
   if (!config.design_system && config.audits.ui_design_source) config.design_system = config.audits.ui_design_source
   try {
     const groups = new RegExp(`${config.requirements.id_pattern}|`).exec('').length - 1
@@ -102,6 +120,13 @@ export function loadProjectConfig(repoRoot) {
     })
   }
   return { found, path: file, config }
+}
+
+export function acceptanceStartActions(config) {
+  const actions = config.actions ?? {}
+  const usable = (name) => actions[name] && !actions[name].pending
+  const names = usable('acceptance_run') ? ACCEPTANCE_ACTIONS : DEV_ACTIONS
+  return names.filter(usable)
 }
 
 export function requirementIdRegex(config) {

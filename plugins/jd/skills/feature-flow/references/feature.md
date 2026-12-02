@@ -28,9 +28,15 @@
      is marked as measured at release and the gate is always `release`. When the feature touches money,
      shared or legacy data, name the feature flag or switch that keeps it off in production until
      its release gate passes, or write that the project has none.
-   - Set the risk tier and its reason, and the suite (`gate` or `nightly`) of every scenario and
-     budget (`tiers.md`). A scenario that must observe a long real-time wait gets a scaled `gate`
-     version and the real-time check in `nightly`.
+   - Set the risk tier and its reason, and the suite (`gate`, `nightly` or `owner`) of every scenario
+     and budget (`tiers.md`). A scenario that must observe a long real-time wait gets a scaled `gate`
+     version and the real-time check in `nightly`. A scenario that needs the acceptance
+     environment's real data is in suite `owner` (Automated test: `owner check`); cover the same
+     behaviour on test data with a `gate` or `nightly` scenario where possible.
+   - Write the try-it guide in `acceptance.md` for `acceptance.environment` and the owner's own
+     accounts there, `owner` scenarios first. Name the scenarios one owner account cannot cover
+     there (for example a second role or a state the real data lacks) and say that the automated
+     suite covers them instead.
    - Size check: more than `limits.feature_new_scenarios` new scenarios → split into features that
      can each be accepted alone, and offer the split under Open questions.
    - List every owner step (accounts, credentials, devices, real sites) under "Owner steps" with

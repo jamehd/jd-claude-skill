@@ -81,6 +81,12 @@ Each scenario and budget row has a `Suite`:
 - `nightly`: slow (real-time waits, real devices, long load); runs in
   `actions.test_scenarios_nightly`, which runs `gate` and `nightly` together. A build runs a
   `nightly` scenario only when it belongs to this feature.
+- `owner`: checked only by the owner at Gate B in `acceptance.environment`, because it needs that
+  environment's real data (for example a read-only clone of production). No automated test (the
+  `Automated test` column may say `owner check`); `jd:qa-runner` never runs it and lists it as
+  `OWNER (checked at acceptance)`. The AI's automated verification runs on the local or test
+  stack only; behaviour an `owner` scenario relies on is also covered by `gate` or `nightly`
+  scenarios on test data where it can be.
 
 Rules:
 

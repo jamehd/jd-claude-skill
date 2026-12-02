@@ -61,11 +61,16 @@ Open Medium/Low findings become follow-up rows on the board.
 
 ## How to start the environment
 
-1. <steps from acceptance.environment>
+Acceptance environment: <acceptance.environment>.
+
+1. <actions.acceptance_up / acceptance_seed / acceptance_run when set, otherwise dev_up / dev_seed / dev_run>
 
 ## Try-it guide
 
-Copied from [acceptance.md](acceptance.md), one block per scenario.
+Copied from [acceptance.md](acceptance.md), one block per scenario, `owner` scenarios first, for
+the owner's own accounts in the acceptance environment.
+
+Not coverable there with one owner account (covered by the automated suite instead): <scenario IDs and why / none>.
 
 ## Owner verdict
 

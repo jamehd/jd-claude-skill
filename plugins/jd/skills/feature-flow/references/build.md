@@ -54,7 +54,7 @@ event (`events.md`: phase `build`, or `verify` for step 7).
    Quote titles and values that contain `:` in the frontmatter, or the board skips the file.
 4. Write one automated test per scenario and per quality budget in `acceptance.md` first; confirm they fail; record test
    names in `acceptance.md` and `paths.scenarios`. Put each test in the suite its row names
-   (`gate` or `nightly`); waits the product must observe use scaled, configurable values in `gate`.
+   (`gate` or `nightly`); `owner` scenarios get no test (`owner check`); waits the product must observe use scaled, configurable values in `gate`.
 5. Implement with superpowers:subagent-driven-development and superpowers:test-driven-development,
    one task at a time, models per the task's `risk` and size (`tiers.md`). Set a task
    `ai_running` while it runs and `review` when its tests pass, appending a flow event for each
@@ -109,16 +109,23 @@ event (`events.md`: phase `build`, or `verify` for step 7).
      here; budgets they measure are `MEASURED AT
      RELEASE` in the report and do not block step 7 (`quality.md`, "Where heavy measurements run").
 8. Commit with `git.commit_footer`; push the branch.
-9. Start the acceptance environment (`actions.dev_up`, `actions.dev_seed`, `actions.dev_run`) and
-   confirm the try-it steps work; any fix here is a counted cycle and repeats step 7.
+9. Start the acceptance environment: `actions.acceptance_up`, `actions.acceptance_seed`,
+   `actions.acceptance_run` when `acceptance_run` is set and not pending, otherwise `actions.dev_up`,
+   `actions.dev_seed`, `actions.dev_run` (missing or pending ones are skipped). Confirm there that the
+   try-it steps work, `owner` scenarios first, without changing real data beyond what the steps
+   themselves do and never touching `acceptance.forbidden`; any fix here is a counted cycle and
+   repeats step 7.
 10. Report: `report.md` is **created once** from the template on the first build; later builds
     update it in place and keep `Rework round` and the rework history. Fill "Time and cost" with
     `node <plugin>/tools/usage-report/usage.mjs --repo <repository root> --since <first commit of the branch>`
     (`<plugin>` is two folders above this skill), and the gate suite duration against
-    `quality.gate_suite_minutes`. Fill the `Plugin version` row from `pluginVersion`.
+    `quality.gate_suite_minutes`. Fill the `Plugin version` row from `pluginVersion`. Write "How to
+    start the environment" with the actions step 9 used and the try-it guide for
+    `acceptance.environment`, `owner` scenarios first, including the scenarios one owner account
+    cannot cover there.
 11. Set `acceptance` in `feature.md` and the status file, and append the `acceptance` `wait` flow
-    event (Gate B). Reply with results, how to start the
-    environment and the try-it guide; ask for `/jd:accept <ID> ok` or notes per scenario. When a
+    event (Gate B). Reply with results, the acceptance environment (`acceptance.environment`) and
+    how to start it, and the try-it guide with the `owner` scenarios first; ask for `/jd:accept <ID> ok` or notes per scenario. When a
     long soak is running for this feature, say when it ends and that the merge waits for it.
     Otherwise say that the full soak runs nightly after merge and gates the release, or with
     `heavy_measurements: release` that its load and soak budgets are measured by the release run. Then, when the

@@ -4,7 +4,14 @@ import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { execFileSync } from 'node:child_process'
 import path from 'node:path'
-import { loadProjectConfig, ProjectConfigError, requirementIdRegex, resolveMainBranch } from './project-config.mjs'
+import {
+  acceptanceStartActions,
+  loadProjectConfig,
+  ProjectConfigError,
+  requirementIdRegex,
+  resolveMainBranch,
+  SCENARIO_SUITES
+} from './project-config.mjs'
 
 function makeRepo(yaml, dirName = 'repo') {
   const root = path.join(mkdtempSync(path.join(tmpdir(), 'pc-')), dirName)
@@ -120,7 +127,11 @@ test('wrong types throw with key', () => {
     ['git: { release: 3 }', 'git.release'],
     ['quality: { heavy_measurements: nightly }', 'quality.heavy_measurements'],
     ['quality: { heavy_measurements: [release] }', 'quality.heavy_measurements'],
-    ['requirements: { id_pattern: "[" }', 'requirements.id_pattern']
+    ['requirements: { id_pattern: "[" }', 'requirements.id_pattern'],
+    ['actions: [a]', 'actions'],
+    ['actions: { acceptance_run: "task up" }', 'actions.acceptance_run'],
+    ['actions: { acceptance_up: { pending: true } }', 'actions.acceptance_up'],
+    ['actions: { acceptance_seed: { run: 3 } }', 'actions.acceptance_seed']
   ]
   for (const [yaml, key] of cases) {
     assert.throws(() => loadProjectConfig(makeRepo(yaml)), (e) => {
@@ -189,4 +200,32 @@ test('paths defaults to an empty mapping and must be a mapping', () => {
   assert.deepEqual(loadProjectConfig(makeRepo(undefined)).config.paths, {})
   assert.equal(loadProjectConfig(makeRepo('paths:\n  features: docs/f\n')).config.paths.features, 'docs/f')
   assert.throws(() => loadProjectConfig(makeRepo('paths: x\n')), ProjectConfigError)
+})
+
+test('scenario suites are gate, nightly and owner', () => {
+  assert.deepEqual(SCENARIO_SUITES, ['gate', 'nightly', 'owner'])
+})
+
+test('acceptanceStartActions prefers acceptance_* when acceptance_run is set, else dev_*', () => {
+  assert.deepEqual(acceptanceStartActions(loadProjectConfig(makeRepo(undefined)).config), [])
+  const dev = loadProjectConfig(makeRepo([
+    'actions:',
+    '  dev_up: { run: "up" }',
+    '  dev_seed: { run: "seed", pending: true }',
+    '  dev_run: { run: "run" }',
+    '  acceptance_up: { run: "acc-up" }',
+    ''
+  ].join('\n'))).config
+  assert.deepEqual(acceptanceStartActions(dev), ['dev_up', 'dev_run'])
+  const acc = loadProjectConfig(makeRepo([
+    'actions:',
+    '  dev_up: { run: "up" }',
+    '  dev_run: { run: "run" }',
+    '  acceptance_up: { run: "acc-up" }',
+    '  acceptance_run: { run: "acc-run" }',
+    ''
+  ].join('\n'))).config
+  assert.deepEqual(acceptanceStartActions(acc), ['acceptance_up', 'acceptance_run'])
+  const pending = loadProjectConfig(makeRepo('actions:\n  dev_run: { run: "run" }\n  acceptance_run: { run: "acc", pending: true }\n')).config
+  assert.deepEqual(acceptanceStartActions(pending), ['dev_run'])
 })

@@ -54,6 +54,10 @@ export interface LoadedProjectConfig {
   config: ProjectConfig
 }
 
+export type ScenarioSuite = 'gate' | 'nightly' | 'owner'
+export const SCENARIO_SUITES: readonly ScenarioSuite[]
+
 export function loadProjectConfig(repoRoot: string): LoadedProjectConfig
+export function acceptanceStartActions(config: Pick<ProjectConfig, 'actions'>): string[]
 export function requirementIdRegex(config: Pick<ProjectConfig, 'requirements'>): RegExp
 export function resolveMainBranch(repoRoot: string, config: Pick<ProjectConfig, 'git'>): string

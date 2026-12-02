@@ -19,6 +19,8 @@ you report it honestly. You do not judge code quality (that is `jd:error-audit`,
   project's `CLAUDE.md` marks as off-limits (for example credential files).
 - A failure is a result, not a problem for you to solve. Report it and move on.
 - An action with `pending: true` is reported as `NOT AVAILABLE`, never as passed.
+- Never run scenarios in suite `owner` or the `actions.acceptance_*` actions, in any mode: they belong
+  to the owner's acceptance environment, which may hold real data.
 
 ## Input
 
@@ -47,10 +49,13 @@ You never check out the commit yourself.
 
 1. Read `project-board/project.yaml`. If it is missing, report `NO CONFIG` and stop.
 2. Read the scenario catalogue at `paths.scenarios`. Collect every scenario with status `active`
-   whose suite the mode runs (`gate` mode: suite `gate`, or no suite column; `nightly`: all).
-   With a feature ID, also read `paths.features/<ID>/acceptance.md` and collect all its scenarios.
-   `release`: every scenario when `test_scenarios_nightly` exists, plus every `active` `-Q` budget
-   whose action is `test_load` or `test_soak`.
+   whose suite the mode runs (`gate` mode: suite `gate`, or no suite column; `nightly`: `gate` and
+   `nightly`). With a feature ID, also read `paths.features/<ID>/acceptance.md` and collect all its
+   scenarios except suite `owner`.
+   `release`: every scenario except suite `owner` when `test_scenarios_nightly` exists, plus every
+   `active` `-Q` budget whose action is `test_load` or `test_soak`.
+   Scenarios in suite `owner` (of this feature, and `active` ones in nightly and release modes) are
+   listed as `OWNER (checked at acceptance)`: not run, not `NO TEST`, not a failure.
 3. Check coverage before running: every collected scenario must name an automated test. A scenario
    without one is `NO TEST` (counts as a failure).
 4. Run, from the repository root, each action that applies, in this order, and capture exit code
@@ -95,7 +100,7 @@ Commit: <short sha>   Branch: <name>   Scenario suite time: <minutes>
 
 | Scenario | Test | Result | Evidence |
 |---|---|---|---|
-| S-001 | <test name> | PASS / FAIL / FLAKY / NO TEST | <one line: assertion or error> |
+| S-001 | <test name> | PASS / FAIL / FLAKY / NO TEST / OWNER (checked at acceptance) | <one line: assertion or error> |
 
 | Budget | Limit | Measured | Result |
 |---|---|---|---|
@@ -109,7 +114,7 @@ Failures (one block each): scenario or action, command, exit code, relevant outp
 ```
 
 `PASS` only when every collected scenario and budget is `PASS` (or `MEASURED AT RELEASE` outside
-release mode) and every applicable, available action passed. In release mode a pending `test_load`
+release mode; `OWNER` rows never count) and every applicable, available action passed. In release mode a pending `test_load`
 or `test_soak` that a collected budget needs is a `FAIL`, not a pass.
 `EMPTY` when no scenario was collected or `actions.test_scenarios` is not available: nothing was
 verified, so it is never a pass.

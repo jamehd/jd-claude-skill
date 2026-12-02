@@ -112,7 +112,9 @@ anything in `acceptance.forbidden`; a missing tool, credential or service with n
 - Every build verifies once with the gate suite (every `active` scenario in suite `gate`) plus all of
   the feature's own scenarios, then runs every skill in `audits.always` (and `audits.when_schema`
   when schema or queries changed). `nightly` scenarios and the long soak run on the schedule in
-  `references/tiers.md`.
+  `references/tiers.md`. Automated verification runs on the local or test stack only; `owner`
+  scenarios are checked by the owner at Gate B in `acceptance.environment` (`acceptance_*` actions
+  when set).
 - Fast to merge, strict to release: merge needs the gate suite, reviews and short measurements;
   the nightly suite and the full soak gate the release (`references/tiers.md`, "Release gate").
   `quality.heavy_measurements: release` moves all load and soak runs to the release run on

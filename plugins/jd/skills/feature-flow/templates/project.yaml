@@ -31,6 +31,10 @@ actions:
   dev_up: { run: "<start dev dependencies>", pending: true }
   dev_seed: { run: "<load sample data>", pending: true }
   dev_run: { run: "<run the app for acceptance>", pending: true }
+  # Optional: when acceptance_run is set, Gate B starts acceptance.environment with these instead of dev_*.
+  # acceptance_up: { run: "<start the acceptance environment's dependencies>" }
+  # acceptance_seed: { run: "<prepare acceptance data, if any>" }
+  # acceptance_run: { run: "<run the app against the acceptance environment>" }
 
 design_system: DESIGN_SYSTEM.md
 
@@ -41,7 +45,7 @@ audits:
 
 acceptance:
   environment: >-
-    <where and how the owner tries features, e.g. this workstation, which emulator or browser>
+    <where and how the owner tries features at Gate B, e.g. this workstation against a read-only clone of production, which emulator or browser>
   forbidden: [production, real payment providers, messages to real users]
 
 quality:
