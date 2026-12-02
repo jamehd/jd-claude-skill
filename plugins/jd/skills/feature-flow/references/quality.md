@@ -16,12 +16,28 @@ condition, written in the brief, checked by an action, and re-checked forever on
 | Action | When it runs | Pass rule |
 |---|---|---|
 | `actions.test_bench` | Every build | No benchmark slower than `git.main` by more than `quality.bench_regression_pct` |
-| `actions.test_load` | Every build of a `medium` or `high` feature with a `test_load` budget, and nightly | Every measured value within its budget |
-| `actions.test_soak_short` | Build step 7 of a `medium` or `high` feature with a `test_soak` budget | No crash; trends within budget over the short run |
-| `actions.test_soak` | Nightly on `git.main`; gates the release (`tiers.md`), or the merge when the brief chose `merge` | Every measured value within its budget; no crash |
+| `actions.test_load` | `build`: every build of a `medium` or `high` feature with a `test_load` budget, and nightly. `release`: release mode only | Every measured value within its budget |
+| `actions.test_soak_short` | `build`: build step 7 of a `medium` or `high` feature with a `test_soak` budget. `release`: never | No crash; trends within budget over the short run |
+| `actions.test_soak` | `build`: nightly on `git.main`; gates the release (`tiers.md`), or the merge when the brief chose `merge`. `release`: release mode only; gates the release | Every measured value within its budget; no crash |
+
+`build` and `release` are the values of `quality.heavy_measurements` (below).
 
 The short soak lasts at least `quality.soak_short_hours` (default 2): long enough to catch failures
 that recur every few tens of minutes, short enough to fit a build.
+
+## Where heavy measurements run
+
+`quality.heavy_measurements` (default `build`) decides where load and soak run:
+
+- `build`: as in the table above; builds run `test_load` and `test_soak_short`, nightly runs
+  `test_load` and `test_soak`.
+- `release`: build step 7 and nightly runs never start `test_load`, `test_soak_short` or
+  `test_soak`; they still run `test_all`, `test_integration`, `lint`, `gen_check`, `test_bench` and
+  the scenarios. A budget measured by `test_load` or `test_soak` is reported as `MEASURED AT
+  RELEASE` (neither pass nor fail) and the brief says so. `jd:qa-runner` in `release` mode
+  measures every such budget on a commit of `git.release` (or any commit the owner names) and
+  reports pass or fail per budget; the release gate needs that run (`tiers.md`). A failure there
+  is a release-blocking fix task, not a reopened feature.
 
 ## Soaks fail fast
 
@@ -36,7 +52,7 @@ Each action prints the measured values in its output so `jd:qa-runner` can compa
 budgets. A budget whose value does not appear in the output is a failure (`NO MEASUREMENT`).
 A pending quality action is reported as not yet available; a feature whose own budgets depend on
 it cannot pass step 7 unless the feature delivers that action. Without `test_soak_short`, step 7
-skips the soak and the long soak becomes a merge gate for that feature.
+skips the soak and the long soak becomes a merge gate for that feature (`build` only).
 
 A budget row names its full-length action (`test_soak`); the short soak is the merge evidence, the
 full soak the release evidence. A full soak that fails on `git.main` becomes a release-blocking fix

@@ -17,6 +17,7 @@ Read this first in every conversation. Updated at the end of every feature-flow 
 ## Release readiness
 
 Last nightly on `git.main`: <commit, date, PASS / FAIL>. Last full soak: <commit, date, PASS / FAIL>.
+Last release run on `git.release`: <commit, date, PASS / FAIL / not used>.
 
 | Item | State | Blocks release |
 |---|---|---|

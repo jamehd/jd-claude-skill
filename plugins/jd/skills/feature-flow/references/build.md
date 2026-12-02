@@ -105,6 +105,9 @@ event (`events.md`: phase `build`, or `verify` for step 7).
    - The full `test_soak` does not run here by default: it runs nightly on `git.main` and gates the
      release (`tiers.md`). Only when the brief chose `merge`, start it on the verified commit in the
      background and continue; its result is checked in `accept.md`.
+   - `quality.heavy_measurements: release`: `test_load`, `test_soak_short` and `test_soak` do not run
+     here; budgets they measure are `MEASURED AT
+     RELEASE` in the report and do not block step 7 (`quality.md`, "Where heavy measurements run").
 8. Commit with `git.commit_footer`; push the branch.
 9. Start the acceptance environment (`actions.dev_up`, `actions.dev_seed`, `actions.dev_run`) and
    confirm the try-it steps work; any fix here is a counted cycle and repeats step 7.
@@ -117,6 +120,7 @@ event (`events.md`: phase `build`, or `verify` for step 7).
     event (Gate B). Reply with results, how to start the
     environment and the try-it guide; ask for `/jd:accept <ID> ok` or notes per scenario. When a
     long soak is running for this feature, say when it ends and that the merge waits for it.
-    Otherwise say that the full soak runs nightly after merge and gates the release. Then, when the
+    Otherwise say that the full soak runs nightly after merge and gates the release, or with
+    `heavy_measurements: release` that its load and soak budgets are measured by the release run. Then, when the
     queue has a next feature whose brief is approved, continue with it (`tiers.md`, "Pipelining
     features").

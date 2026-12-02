@@ -18,6 +18,7 @@ Required by: `feature-flow`, `plan-batch`, board. Everything else runs on defaul
 | `git.remote_name` | `origin` | board |
 | `git.integration` | `pull-request` (or `merge-after-acceptance`) | auto, feature-flow, board |
 | `git.branch_pattern` | `feat/<ID>-<slug>` | auto, feature-flow |
+| `git.release` | `release` (the branch production is built from; the release gate applies to its commits) | feature-flow, qa-runner |
 | `tasks.id_prefix` | `TASK` | board, plan-batch, feature-flow |
 | `requirements.dir` | `docs/requirements` | board, req-check, Stop hook |
 | `requirements.subdirs` | `[components, capabilities]` | board, req-check, shared lib |
@@ -37,6 +38,7 @@ Required by: `feature-flow`, `plan-batch`, board. Everything else runs on defaul
 | `models.large_task` / `models.small_task` | `opus` / `sonnet` | auto, feature-flow |
 | `limits.fix_attempts` / `rework_rounds` / `features_active` | `3` / `2` / `1` | feature-flow |
 | `limits.feature_new_scenarios` / `feature_tasks` / `features_waiting` | `8` / `6` / `2` | feature-flow (read by the skill, not the shared lib) |
+| `quality.heavy_measurements` | `build` (load and soak in builds and nightly) or `release` (only in `jd:qa-runner` release mode); other values throw | feature-flow, qa-runner |
 | `quality.gate_suite_minutes` / `long_soak_gate` | `15` / `release` (all tiers) | feature-flow (read by the skill) |
 | `quality.soak_short_hours` / `soak_check_minutes` | `2` / `60` | feature-flow (read by the skill) |
 | `quality.headroom_pct` / `timing_retry_pct` | `80` / `10` | feature-flow, qa-runner (read by the skill) |

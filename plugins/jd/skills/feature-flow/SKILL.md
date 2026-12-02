@@ -46,7 +46,7 @@ instructions):
 
 | Agent | Used for |
 |---|---|
-| `jd:qa-runner` | Build verification and nightly regression: runs scenarios and actions, read-only, reports pass/fail with evidence |
+| `jd:qa-runner` | Build verification, nightly regression and release runs: runs scenarios and actions, read-only, reports pass/fail with evidence |
 | `jd:security-reviewer` | Independent security review of `high` tasks and branches (auth, personal data, payment, uploads, `risk.high_paths`) |
 
 ## Data layout (all under the target repository)
@@ -115,6 +115,8 @@ anything in `acceptance.forbidden`; a missing tool, credential or service with n
   `references/tiers.md`.
 - Fast to merge, strict to release: merge needs the gate suite, reviews and short measurements;
   the nightly suite and the full soak gate the release (`references/tiers.md`, "Release gate").
+  `quality.heavy_measurements: release` moves all load and soak runs to the release run on
+  `git.release` (`references/quality.md`).
   Reviews finish before long runs; a fix is reviewed before anything is re-measured.
 - Each feature and task has a risk tier (`low`, `medium`, `high`) that sets its reviews and checks.
 - One branch per feature (`git.branch_pattern`); integrate only at Gate B: the PR is opened or the merge done by `/jd:accept`, and a merged PR is

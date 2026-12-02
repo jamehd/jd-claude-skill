@@ -44,6 +44,10 @@ A growing library of personal engineering skills that work across projects: proj
 
 Agents ship in `plugins/jd/agents/` as subagent types `jd:<name>` and are available to any session that has the plugin installed.
 
+## Upgrading to 0.42.0
+
+New `project.yaml` key `quality.heavy_measurements`: `build` (default, unchanged behaviour) or `release`. With `release`, build step 7 and `jd:qa-runner` gate and nightly modes no longer run `test_load`, `test_soak_short` or `test_soak`; budgets measured by them are reported as `MEASURED AT RELEASE`, and no nightly load or soak is required. New `jd:qa-runner` `release` mode runs `test_scenarios_nightly` (when present), `test_load` and `test_soak` on a given commit or branch and reports pass/fail per budget; the release gate (`references/tiers.md`) then needs a passing release run on the commit of the new key `git.release` (default `release`). The owner may ask for a release run at any time on the current source. Both keys are parsed and validated by `shared/project-config.mjs`. Existing projects need no changes; to adopt, set `quality.heavy_measurements: release` and `git.release`, and add "Last release run" under "Release readiness" in the status file.
+
 ## Upgrading to 0.41.1
 
 The `/flow` pane's Recent card lists the six newest events first, sorted by timestamp rather than file order; without `flow-events.jsonl` it sorts the status file's log by date the same way. No project changes needed.

@@ -8,6 +8,10 @@ Development is fast, production is strict: merging into `git.main` needs the fas
 only; the long, slow evidence (full soak, nightly suite) gates the release, never the merge
 (`## Release gate`).
 
+`quality.heavy_measurements` sets where load and soak run (`quality.md`, "Where heavy measurements
+run"): `build` (default) as in the ladder below; `release` takes `test_load`, `test_soak_short` and
+`test_soak` out of builds and nightly runs and measures them only in `jd:qa-runner` release mode.
+
 ## Tiers
 
 | Tier | Typical work | Mistake costs |
@@ -29,30 +33,41 @@ only; the long, slow evidence (full soak, nightly suite) gates the release, neve
 | Inner loop, per task and per fix (implementer) | `test_all` + the task's own scenarios | same | same |
 | Review per task | spec + quality review | same | same + `jd:security-reviewer` on the task's commits |
 | Whole-branch code review (build step 6) | none | once | once + `jd:security-reviewer` on the branch |
-| Verification (build step 7, `jd:qa-runner`, once) | gate suite + feature scenarios + `test_all`, `test_integration`, `lint`, `gen_check`, `test_bench` | + `test_load` when a budget names it, + `test_soak_short` when a budget names `test_soak` | + conditional actions (`when`) |
-| Long soak (`test_soak`) | nightly | nightly; must pass before a release | nightly; must pass before a release, on the release commit |
+| Verification (build step 7, `jd:qa-runner`, once) | gate suite + feature scenarios + `test_all`, `test_integration`, `lint`, `gen_check`, `test_bench` | + `test_load` when a budget names it, + `test_soak_short` when a budget names `test_soak` (`build` only) | + conditional actions (`when`) |
+| Long soak (`test_soak`) | nightly (`build`) or release mode (`release`) | same; must pass before a release | same; must pass before a release, on the release commit |
 | Audits (`audits.always`, scoped to changes) | yes | yes | yes |
 
 `quality.long_soak_gate` sets when the full soak must pass, for every tier: `release` (default),
 `merge` (the old behaviour: it runs while the owner accepts and blocks the merge) or `build` (it
 blocks step 7). A brief can choose `merge` for one feature; the owner approves that at Gate A.
+With `heavy_measurements: release` this key and the brief's choice do not apply: the full soak
+gates the release only.
 
 ## Release gate
 
-Production is reached only through a release, and a release is strict. A commit of `git.main` may
-be released only when all of these hold on that exact commit, or on an earlier commit with no
-product code changed since:
+Production is reached only through a release, and a release is strict. `git.release` (default
+`release`) is the branch production is built from. A commit may be released only when all of these
+hold on that exact commit, or on an earlier commit with no product code changed since:
 
-- The nightly run (`jd:qa-runner` in `nightly` mode) passed: every scenario of both suites, and
-  `test_bench`, `test_load`.
-- The full `test_soak` passed for every feature merged since the last release that has a
-  `test_soak` budget.
-- No open release-blocking task (below), no feature `stopped` on a soak or nightly failure.
+- `heavy_measurements: build`:
+  - The nightly run (`jd:qa-runner` in `nightly` mode) passed: every scenario of both suites, and
+    `test_bench`, `test_load`.
+  - The full `test_soak` passed for every feature merged since the last release that has a
+    `test_soak` budget.
+- `heavy_measurements: release`: `jd:qa-runner` in `release` mode passed on the commit of
+  `git.release`: `test_scenarios_nightly` when it exists, `test_load` and the full `test_soak`,
+  every `test_load` and `test_soak` budget of the accepted features within its limit. No nightly
+  load or soak is required.
+- No open release-blocking task (below), no feature `stopped` on a soak, nightly or release-run
+  failure.
 
-A nightly or full-soak failure on `git.main` creates a release-blocking fix task (priority 1,
+The owner may ask for a release-mode run at any time on the current source (`git.main`, a feature
+branch or `git.release`); only a run on the released commit counts for the gate.
+
+A nightly, full-soak or release-run failure creates a release-blocking fix task (priority 1,
 `risk` of the failing feature, naming the failed budgets and the first failing commit); the status
 file lists it under "Release readiness". The feature that introduced it stays `done`; the fix is a
-normal task, and the next full soak on its commit must pass. The owner decides when to release; the
+normal task, and the next full soak (or release run) on its commit must pass. The owner decides when to release; the
 AI never deploys (`acceptance.forbidden`).
 
 Code that money, shared or legacy data depend on stays behind a feature flag or an off-by-default
@@ -92,7 +107,8 @@ Slow evidence is collected last, on code that every review has already seen:
 1. Implement, task reviews, whole-branch review and audits (build steps 5–6); every Critical/High
    finding fixed.
 2. Fast verification: gate suite, feature scenarios, unit, integration, lint, generation check.
-3. Measurements, shortest first: `test_bench`, `test_load`, `test_soak_short`.
+3. Measurements, shortest first: `test_bench`, `test_load`, `test_soak_short` (the last two only
+   with `heavy_measurements: build`).
 
 A fix made after step 1 is reviewed before any measurement is repeated: code review of the fix's
 diff, plus `jd:security-reviewer` on that diff when the feature or the touched task is `high`.

@@ -49,6 +49,8 @@ quality:
   gate_suite_minutes: 15
   # When the full-length soak must pass, for every tier: release (default), merge or build.
   long_soak_gate: release
+  # Where load and soak run: build (builds and nightly) or release (only jd:qa-runner release mode).
+  heavy_measurements: build
   soak_short_hours: 2
   soak_check_minutes: 60
   # A budget measured above this share of its limit is raised at Gate A.
@@ -73,6 +75,8 @@ git:
   remote: <host/owner/repo>
   main: main
   integration: pull-request
+  # Branch production is built from; the release gate applies to its commits.
+  release: release
   branch_pattern: "feat/<ID>-<slug>"
   commit_footer: "Co-Authored-By: <model> <noreply@anthropic.com>"
 

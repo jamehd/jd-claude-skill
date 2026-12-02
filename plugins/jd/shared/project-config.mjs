@@ -15,7 +15,7 @@ export class ProjectConfigError extends Error {
 const DEFAULTS = {
   language: { docs: 'en' },
   paths: {},
-  git: { integration: 'pull-request', remote_name: 'origin', branch_pattern: 'feat/<ID>-<slug>' },
+  git: { integration: 'pull-request', remote_name: 'origin', branch_pattern: 'feat/<ID>-<slug>', release: 'release' },
   tasks: { id_prefix: 'TASK' },
   requirements: {
     dir: 'docs/requirements',
@@ -27,10 +27,13 @@ const DEFAULTS = {
   e2e: { host: '', note: '', contracts: [] },
   audits: { always: ['jd:error-audit'], when_ui: ['jd:ui-design-audit'], when_schema: ['jd:db-audit'] },
   limits: { fix_attempts: 3, rework_rounds: 2, features_active: 1 },
+  quality: { heavy_measurements: 'build' },
   models: { large_task: 'opus', small_task: 'sonnet' },
   board: { port: 4400, data_dir: 'project-board/data', branch_prefix: 'board/' },
   hooks: { req_check: true, conventions: true }
 }
+
+const HEAVY_MEASUREMENTS = ['build', 'release']
 
 const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
 
@@ -75,6 +78,12 @@ export function loadProjectConfig(repoRoot) {
   if (typeof config.project !== 'string' || !config.project) config.project = path.basename(path.resolve(repoRoot))
   if (config.git.main !== undefined && typeof config.git.main !== 'string') {
     throw new ProjectConfigError(`${file}: "git.main" must be a string`, { file, key: 'git.main' })
+  }
+  if (!HEAVY_MEASUREMENTS.includes(config.quality.heavy_measurements)) {
+    throw new ProjectConfigError(`${file}: "quality.heavy_measurements" must be one of ${HEAVY_MEASUREMENTS.join(', ')}`, {
+      file,
+      key: 'quality.heavy_measurements'
+    })
   }
   if (!config.design_system && config.audits.ui_design_source) config.design_system = config.audits.ui_design_source
   try {

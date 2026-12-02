@@ -57,6 +57,7 @@ Write "none" with the reason when the feature has no performance, resource or st
 | stability | <process or app> | <e.g. no crash, memory and thread count flat> | <e.g. 24 h with simulated traffic> | <test_soak> | nightly |
 
 Long soak gate: <release / merge> (default from `quality.long_soak_gate`; `merge` only when the owner asks).
+With `quality.heavy_measurements: release`, rows measured by `test_load` or `test_soak` are measured at release (`jd:qa-runner` release mode on `git.release`), not in this build; the gate is `release`.
 Production switch: <feature flag or switch that keeps this off in production until the release gate passes / none>.
 
 ## Acceptance scenarios

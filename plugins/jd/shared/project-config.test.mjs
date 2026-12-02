@@ -23,6 +23,8 @@ test('missing file returns found:false with all defaults', () => {
   assert.equal(c.git.integration, 'pull-request')
   assert.equal(c.git.remote_name, 'origin')
   assert.equal(c.git.branch_pattern, 'feat/<ID>-<slug>')
+  assert.equal(c.git.release, 'release')
+  assert.deepEqual(c.quality, { heavy_measurements: 'build' })
   assert.equal(c.board.branch_prefix, 'board/')
   assert.equal(c.board.port, 4400)
   assert.equal(c.board.data_dir, 'project-board/data')
@@ -115,6 +117,9 @@ test('wrong types throw with key', () => {
     ['tasks: { id_prefix: 5 }', 'tasks.id_prefix'],
     ['hooks: { req_check: "yes" }', 'hooks.req_check'],
     ['git: oops', 'git'],
+    ['git: { release: 3 }', 'git.release'],
+    ['quality: { heavy_measurements: nightly }', 'quality.heavy_measurements'],
+    ['quality: { heavy_measurements: [release] }', 'quality.heavy_measurements'],
     ['requirements: { id_pattern: "[" }', 'requirements.id_pattern']
   ]
   for (const [yaml, key] of cases) {
@@ -125,6 +130,14 @@ test('wrong types throw with key', () => {
       return true
     })
   }
+})
+
+test('quality.heavy_measurements and git.release take user values and keep other quality keys', () => {
+  const c = loadProjectConfig(makeRepo('quality: { heavy_measurements: release, soak_short_hours: 4 }\ngit: { release: prod }\n')).config
+  assert.equal(c.quality.heavy_measurements, 'release')
+  assert.equal(c.quality.soak_short_hours, 4)
+  assert.equal(c.git.release, 'prod')
+  assert.equal(loadProjectConfig(makeRepo('quality: { gate_suite_minutes: 20 }\n')).config.quality.heavy_measurements, 'build')
 })
 
 test('path with spaces works', () => {

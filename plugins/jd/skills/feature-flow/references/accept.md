@@ -11,7 +11,7 @@ Only when the input explicitly accepts the feature.
 2. Check the branch is pushed and the report's verification is green. If `git.main` moved since
    the build, rebase and re-run `build.md` step 7 (a counted cycle); a conflict that is not
    mechanical → stop with a stop report.
-   When the brief chose `merge` for the long soak (`tiers.md`): still running → record the verdict, report when
+   When the brief chose `merge` for the long soak (`tiers.md`; never with `quality.heavy_measurements: release`): still running → record the verdict, report when
    it ends and stop; `/jd:next` continues here when it is done. Failed → a counted cycle: fix,
    re-run `build.md` step 7, start the soak again, and ask the owner to re-check only the scenarios
    the fix touched.
@@ -33,7 +33,8 @@ Only when the input explicitly accepts the feature.
 5. Task files of this feature → `done`.
 6. `feature.md` → `done` with a `done` flow event (`events.md`); the status file names the next feature in the queue. When the feature has
    a `test_soak` budget and its soak gates the release, add it under "Release readiness" as
-   waiting for the nightly full soak.
+   waiting for the nightly full soak; with `heavy_measurements: release`, a feature with a
+   `test_load` or `test_soak` budget is listed as waiting for the release run.
 7. Run `node <plugin>/tools/flow-metrics/metrics.mjs --repo <repository root>` (`<plugin>` is two folders
    above this skill); it writes `<paths.data>/metrics/metrics.json` and `metrics.md`. Skip the commit when
    unchanged. `pull-request`: never commit to `git.main`; commit them with the next feature branch's first

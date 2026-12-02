@@ -23,7 +23,9 @@
      condition and the action that measures it; otherwise "none" with the reason. Add one
      `<ID>-Q<n>` row per budget to `acceptance.md`. A budget whose earlier measurement is above
      `quality.headroom_pct` of its limit goes under Open questions (`quality.md`).
-   - Long soak gate: `release` unless the owner asks for `merge`. When the feature touches money,
+   - Long soak gate: `release` unless the owner asks for `merge`. With
+     `quality.heavy_measurements: release`, every budget row measured by `test_load` or `test_soak`
+     is marked as measured at release and the gate is always `release`. When the feature touches money,
      shared or legacy data, name the feature flag or switch that keeps it off in production until
      its release gate passes, or write that the project has none.
    - Set the risk tier and its reason, and the suite (`gate` or `nightly`) of every scenario and

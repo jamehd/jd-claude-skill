@@ -24,6 +24,6 @@ was corrected and re-approved.
 
 Never infer approval or acceptance from vague messages. A `stopped` feature still counts toward
 `limits.features_active`; an `acceptance` feature counts toward `limits.features_waiting` only.
-When a nightly or full-soak result on `git.main` arrived since the last run, update "Release
-readiness" in the status file and create release-blocking tasks for failures (`tiers.md`, "Release
+When a nightly, full-soak or release-run result (`jd:qa-runner` release mode) arrived since the
+last run, update "Release readiness" in the status file and create release-blocking tasks for failures (`tiers.md`, "Release
 gate"). Update `paths.status` before ending.

@@ -24,12 +24,12 @@
 
 | ID | Budget | Measured | Result | Source |
 |---|---|---|---|---|
-| <ID>-Q1 | <budget> | <value> | <pass / fail> | <action and run date> |
+| <ID>-Q1 | <budget> | <value> | <pass / fail / measured at release> | <action and run date> |
 
 Benchmark comparison with `git.main`: <worst change in %, threshold `quality.bench_regression_pct`>.
 
-Short soak: <not required / passed, <hours> h, <date>>.
-Long soak: <not required / gate: release, runs nightly after merge / passed <date> / running, ends <time>>.
+Short soak: <not required / passed, <hours> h, <date> / measured at release>.
+Long soak: <not required / gate: release, runs nightly after merge / measured at release / passed <date> / running, ends <time>>.
 Measurements kept after a fix: <none / action: why the fix did not touch its path>.
 
 ## Time and cost

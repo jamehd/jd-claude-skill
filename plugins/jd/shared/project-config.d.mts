@@ -15,6 +15,7 @@ export interface ProjectConfig {
     remote_name: string
     integration: string
     branch_pattern: string
+    release: string
     commit_footer?: string
     [key: string]: unknown
   }
@@ -39,6 +40,7 @@ export interface ProjectConfig {
   design_system?: string
   ui_dirs?: string[]
   acceptance?: { environment?: string; forbidden?: string[]; [key: string]: unknown }
+  quality: { heavy_measurements: 'build' | 'release'; [key: string]: unknown }
   limits: { fix_attempts: number; rework_rounds: number; features_active: number; [key: string]: unknown }
   models: { large_task: string; small_task: string; [key: string]: unknown }
   board: { port: number; data_dir: string; branch_prefix: string; [key: string]: unknown }
