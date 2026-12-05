@@ -260,6 +260,8 @@ const rowFor = (ev: FlowEvent, current: RowKey | undefined): RowKey | undefined 
   return current
 }
 
+const isSideEvent = (ev: FlowEvent) => (ev.event ?? '').startsWith('lock-')
+
 const roadmap = (events: FlowEvent[], now: number): Roadmap => {
   const rows = Object.fromEntries(
     ROADMAP.map(r => [r.key, { spans: [], fails: 0, passes: 0, tasks: [] }]),
@@ -271,7 +273,7 @@ const roadmap = (events: FlowEvent[], now: number): Roadmap => {
   let last = now
   for (const ev of events) {
     const t = new Date(ev.ts).getTime()
-    if (Number.isNaN(t)) continue
+    if (Number.isNaN(t) || isSideEvent(ev)) continue
     if (t < t0) t0 = t
     last = t
     const key = rowFor(ev, current)
@@ -570,7 +572,9 @@ export const register: Register = on => {
       ? newestFirst(featureEvents, ev => ev.ts).slice(0, 6).map(ev => ({
           when: stamp(ev.ts),
           mark: EVENT_MARK[ev.event ?? ''] ?? ['•', 'white'],
-          what: [ev.phase, ev.step].filter(Boolean).join(' · '),
+          what: isSideEvent(ev)
+            ? [ev.event, ev.resource, ev.who].filter(Boolean).join(' · ')
+            : [ev.phase, ev.step].filter(Boolean).join(' · '),
           note: ev.note,
         }))
       : newestFirst(s.log, row => row.date)

@@ -64,6 +64,7 @@ instructions):
 | Owner action | `paths.owner_actions/<ID>.md` | `templates/owner-action.md` |
 | Stop report | inside the status file and the card or report | `templates/stop-report.md` |
 | Flow events | `paths.data/flow-events.jsonl` | `references/events.md` (written by `tools/flow-event`) |
+| Resource locks (`resources`) | `<git common dir>/jd-locks/`, never committed | `references/build.md`, "Shared resources" (`tools/resource-lock`) |
 
 Files are the source of truth. Never keep state or counters only in memory.
 

@@ -139,7 +139,8 @@ Registered in `plugins/jd/hooks/hooks.json`. Shell hooks run through `hooks/run-
 | `plugins/jd/tools/project-board` | Fastify + React board server used by `jd:project-board`; needs `project-board/project.yaml`; configured by `board.*` and `BOARD_*` env vars (`BOARD_ENV_FILE` for an env file). |
 | `plugins/jd/tools/flow-metrics` | Zero-dependency Node CLI: reads every feature folder and writes `metrics.json` and `metrics.md` (rework, stops, brief revisions by reason and plugin version) under `paths.data`. Run by `jd:accept` after each accepted feature. |
 | `plugins/jd/tools/flow-eval` | Zero-dependency Node CLI: replays a project's private eval cases (`project-board/evals/`) against two versions of the plugin through `claude plugin eval` and compares scores. See `plugins/jd/tools/flow-eval/README.md`. |
-| `plugins/jd/tools/flow-event` | Zero-dependency Node CLI: appends one timestamped event (`--feature`, `--phase`, `--event`, optional `--step`, `--note`) to `<paths.data>/flow-events.jsonl`. Called by `jd:feature-flow` at every step change; read by the `/flow` pane. |
+| `plugins/jd/tools/flow-event` | Zero-dependency Node CLI: appends one timestamped event (`--feature`, `--phase`, `--event`, optional `--step`, `--note`) to `<paths.data>/flow-events.jsonl`. Called by `jd:feature-flow` at every step change; read by the `/flow` pane. Also takes the resource-lock events (`--event lock-*`, `--resource`, `--who`, `--wait-ms`, `--held-ms`). |
+| `plugins/jd/tools/resource-lock` | Zero-dependency Node CLI: a first-in, first-out lock for resources one machine shares between agents (`resources` in `project.yaml`, e.g. an emulator). `acquire <resource> --who <label> [--timeout <dur>] [--stale <dur>] [--pid <pid>]`, `release <resource> --who <label> [--force]`, `status [<resource>] [--format md\|json]`, `run <resource> --who <label> -- <command...>` (acquire, run, always release, pass the exit code through); common `--repo`, `--dir`, `--feature`, `--step`. Create-exclusive lock files in `<git common dir>/jd-locks/` (shared by every worktree, never committed; `--dir` or `JD_LOCK_DIR` to share across repositories); a dead holder process or one past its stale limit (default 2h) is cleared with a warning. Each wait, acquire and release is a flow event. Exit codes: 3 timeout, 2 error. |
 | `plugins/jd/tools/req-check` | Zero-dependency Node CLI behind the Stop hook; verifies the `Req:` commit trailer against the requirements map. |
 
 ## Output convention
@@ -202,6 +203,7 @@ jd-claude-skill/
 │       └── tools/
 │           ├── flow-eval/
 │           ├── flow-event/
+│           ├── resource-lock/
 │           ├── flow-metrics/
 │           ├── project-board/
 │           └── req-check/

@@ -8,7 +8,7 @@ export interface ProjectConfig {
   project: string
   language: { owner?: string; docs: string; [key: string]: unknown }
   paths: Record<string, string>
-  actions?: Record<string, { run: string; pending?: boolean; when?: string }>
+  actions?: Record<string, { run: string; pending?: boolean; when?: string; resources?: string[] }>
   git: {
     main?: string
     remote?: string
@@ -41,6 +41,7 @@ export interface ProjectConfig {
   ui_dirs?: string[]
   acceptance?: { environment?: string; forbidden?: string[]; [key: string]: unknown }
   quality: { heavy_measurements: 'build' | 'release'; [key: string]: unknown }
+  resources: string[]
   limits: { fix_attempts: number; rework_rounds: number; features_active: number; [key: string]: unknown }
   models: { large_task: string; small_task: string; [key: string]: unknown }
   board: { port: number; data_dir: string; branch_prefix: string; [key: string]: unknown }
@@ -56,6 +57,7 @@ export interface LoadedProjectConfig {
 
 export type ScenarioSuite = 'gate' | 'nightly' | 'owner'
 export const SCENARIO_SUITES: readonly ScenarioSuite[]
+export const RESOURCE_NAME: RegExp
 
 export function loadProjectConfig(repoRoot: string): LoadedProjectConfig
 export function acceptanceStartActions(config: Pick<ProjectConfig, 'actions'>): string[]

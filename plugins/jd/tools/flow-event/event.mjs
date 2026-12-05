@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Appends one timestamped feature-flow event to <paths.data>/flow-events.jsonl for the flow-view pane.
 // Usage: node event.mjs --feature <ID> --phase <phase> --event <event> [--step <text>] [--note <text>] [--repo <path>]
+//        node event.mjs --event lock-<kind> --resource <name> --who <label> [--wait-ms <n>] [--held-ms <n>] [--feature <ID>]
 import { appendFileSync, mkdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -8,7 +9,9 @@ import { loadProjectConfig } from '../../shared/project-config.mjs';
 
 export const PHASES = ['idea', 'brief', 'build', 'verify', 'acceptance', 'rework', 'done', 'stopped'];
 export const EVENTS = ['start', 'pass', 'fail', 'wait', 'resume', 'stop', 'done'];
-const OPTIONS = ['repo', 'feature', 'phase', 'step', 'event', 'note'];
+export const LOCK_EVENTS = ['lock-wait', 'lock-acquire', 'lock-release', 'lock-timeout', 'lock-clear'];
+const OPTIONS = ['repo', 'feature', 'phase', 'step', 'event', 'note', 'resource', 'who', 'wait-ms', 'held-ms'];
+const COUNTS = ['wait-ms', 'held-ms'];
 
 export function localIso(date = new Date()) {
   const p = (n) => String(Math.abs(Math.trunc(n))).padStart(2, '0');
@@ -26,9 +29,15 @@ export function parseArgs(argv) {
     if (v === undefined) throw new Error(`missing value for --${k}`);
     o[k] = v;
   }
-  for (const k of ['feature', 'phase', 'event']) if (!o[k]) throw new Error(`--${k} is required`);
-  if (!PHASES.includes(o.phase)) throw new Error(`--phase must be one of ${PHASES.join(', ')}`);
-  if (!EVENTS.includes(o.event)) throw new Error(`--event must be one of ${EVENTS.join(', ')}`);
+  if (!o.event) throw new Error('--event is required');
+  const all = [...EVENTS, ...LOCK_EVENTS];
+  if (!all.includes(o.event)) throw new Error(`--event must be one of ${all.join(', ')}`);
+  const required = LOCK_EVENTS.includes(o.event) ? ['resource', 'who'] : ['feature', 'phase'];
+  for (const k of required) if (!o[k]) throw new Error(`--${k} is required`);
+  if (o.phase && !PHASES.includes(o.phase)) throw new Error(`--phase must be one of ${PHASES.join(', ')}`);
+  for (const k of COUNTS) {
+    if (o[k] !== undefined && !/^\d+$/.test(o[k])) throw new Error(`--${k} must be a whole number`);
+  }
   o.repo = resolve(o.repo);
   return o;
 }
@@ -38,9 +47,15 @@ export function eventsFile(repo, config) {
 }
 
 export function buildEvent(o, now = new Date()) {
-  const ev = { ts: localIso(now), feature: o.feature, phase: o.phase, event: o.event };
+  const ev = { ts: localIso(now) };
+  if (o.feature) ev.feature = o.feature;
+  if (o.phase) ev.phase = o.phase;
+  ev.event = o.event;
   if (o.step) ev.step = o.step;
   if (o.note) ev.note = o.note;
+  if (o.resource) ev.resource = o.resource;
+  if (o.who) ev.who = o.who;
+  for (const k of COUNTS) if (o[k] !== undefined && o[k] !== null) ev[k.replace('-', '_')] = Number(o[k]);
   return ev;
 }
 

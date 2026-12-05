@@ -45,3 +45,20 @@ Write an event at each of these points, in the same step that updates the status
   `review`, `fail` on each counted attempt.
 - Gate A and Gate B: `wait` when the reply asks the owner, `resume` when the explicit answer
   arrives.
+
+## Resource lock events
+
+`tools/resource-lock` appends these itself (never by hand). They carry `resource` and `who`, plus
+`feature` and `step` when the caller passed `--feature` and `--step`, and no phase. The pane keeps
+them out of the roadmap and lists them under Recent.
+
+| Event | When | Extra fields |
+|---|---|---|
+| `lock-wait` | a request has to queue behind a holder or earlier waiters | `note`: waiters ahead |
+| `lock-acquire` | the lock is taken | `wait_ms` |
+| `lock-release` | the lock is given back | `held_ms` |
+| `lock-timeout` | `--timeout` ran out before the lock was free | `wait_ms` |
+| `lock-clear` | a stale lock was cleared (holder process gone, or past its stale limit) | `who`: the old holder, `note`: why |
+
+By hand, for a tool that keeps its own lock: `event.mjs --event lock-acquire --resource <name> --who
+<label> [--wait-ms <n>] [--held-ms <n>] [--feature <ID>]`.

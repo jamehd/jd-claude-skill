@@ -151,6 +151,9 @@ acceptable); the owner may keep it whole by saying so explicitly.
   `medium` by size, as the task file says.
 - The coordinator keeps its own context small: it reads agent summaries, not their logs, and keeps
   state in files.
+- A device or service the machine has only one of is a `resources` entry; agents queue for it
+  through `tools/resource-lock` (`build.md`, "Shared resources"), and the report shows the time
+  lost waiting. When waits grow, a second device is the fix, not more agents.
 - Timing measurements (`test_bench`, `test_load`, soaks) need a machine that is otherwise idle.
   Before one starts, create `<paths.data>/measure.lock` with the feature ID, action and start time;
   delete it when the action ends. While it exists, no other build starts a measurement or a

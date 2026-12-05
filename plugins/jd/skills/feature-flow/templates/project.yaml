@@ -19,6 +19,7 @@ paths:
 actions:
   test_all: { run: "<unit test command>", pending: true }
   test_integration: { run: "<integration test command>", pending: true }
+  # An action that uses a shared resource lists it, e.g. resources: [emulator]; agents then run it through tools/resource-lock.
   test_scenarios: { run: "<gate scenario suite: active scenarios in suite gate + the given feature's>", pending: true }
   test_scenarios_nightly: { run: "<every scenario, gate and nightly>", pending: true }
   test_scenarios_only: { run: "<run the named scenario tests: {tests}>", pending: true }
@@ -37,6 +38,9 @@ actions:
   # acceptance_up: { run: "<start the acceptance environment's dependencies>" }
   # acceptance_seed: { run: "<prepare acceptance data, if any>" }
   # acceptance_run: { run: "<run the app against the acceptance environment>" }
+
+# Resources one machine shares between agents (e.g. a single emulator). Taken only through tools/resource-lock.
+resources: []
 
 design_system: DESIGN_SYSTEM.md
 

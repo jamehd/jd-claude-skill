@@ -2,7 +2,7 @@
 
 `<repo>/project-board/project.yaml` is the single per-project config read by every jd skill and tool.
 Node code uses `project-config.mjs` (`loadProjectConfig`, `requirementIdRegex`, `resolveMainBranch`,
-`acceptanceStartActions`, `SCENARIO_SUITES`).
+`acceptanceStartActions`, `SCENARIO_SUITES`, `RESOURCE_NAME`).
 Skills that read the YAML directly apply the defaults below.
 
 Behaviour: a missing file yields all defaults (`found: false`); sections may be partial; user values
@@ -47,6 +47,8 @@ Required by: `feature-flow`, `plan-batch`, board. Everything else runs on defaul
 | `risk.high_paths` / `risk.high_topics` | `[]` / money, authentication, personal data, uploads, writes to shared or legacy data | feature-flow (read by the skill) |
 | `actions.acceptance_run` / `acceptance_up` / `acceptance_seed` | none (optional). When `acceptance_run` is set and not pending, Gate B starts `acceptance.environment` with these instead of `dev_up` / `dev_seed` / `dev_run` (`acceptanceStartActions`); never run by `jd:qa-runner` | feature-flow |
 | `actions.env_check` | none (optional). Run before every scenario-suite run (implementer inner loop, fix reruns, every `jd:qa-runner` mode); a non-zero exit is an ENVIRONMENT BLOCKER, not a scenario failure, and counts against no attempt counter | feature-flow, qa-runner |
+| `resources` | `[]`. Names (letters, digits, `.`, `_`, `-`) of resources one machine shares between agents, for example `emulator`. Agents take a declared resource only through `tools/resource-lock`, which then refuses undeclared names; other entries throw | feature-flow, qa-runner, resource-lock |
+| `actions.<name>.resources` | none (optional). The resources from `resources` an action uses; `jd:qa-runner`, implementers and fixers run that action through `tools/resource-lock`. A name not in `resources` throws | feature-flow, qa-runner |
 | Scenario `Suite` column (in `acceptance.md` and `paths.scenarios`, not in this file) | `gate`, `nightly` or `owner` (`SCENARIO_SUITES`); `owner` scenarios are checked by the owner at Gate B, never by `jd:qa-runner` | feature-flow, qa-runner |
 | `board.port` | `4400` | board |
 | `board.data_dir` | `project-board/data` | board |

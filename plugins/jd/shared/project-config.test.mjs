@@ -10,6 +10,7 @@ import {
   ProjectConfigError,
   requirementIdRegex,
   resolveMainBranch,
+  RESOURCE_NAME,
   SCENARIO_SUITES
 } from './project-config.mjs'
 
@@ -46,6 +47,7 @@ test('missing file returns found:false with all defaults', () => {
   assert.deepEqual(c.hooks, { req_check: true, conventions: true })
   assert.deepEqual(c.limits, { fix_attempts: 3, rework_rounds: 2, features_active: 1 })
   assert.equal(c.language.docs, 'en')
+  assert.deepEqual(c.resources, [])
 })
 
 test('NetbarBox-shaped partial file keeps P1 values and defaults new keys', () => {
@@ -133,7 +135,12 @@ test('wrong types throw with key', () => {
     ['actions: { acceptance_up: { pending: true } }', 'actions.acceptance_up'],
     ['actions: { acceptance_seed: { run: 3 } }', 'actions.acceptance_seed'],
     ['actions: { env_check: "task env:check" }', 'actions.env_check'],
-    ['actions: { env_check: { run: "" } }', 'actions.env_check']
+    ['actions: { env_check: { run: "" } }', 'actions.env_check'],
+    ['resources: emulator', 'resources'],
+    ['resources: [emulator, "two words"]', 'resources'],
+    ['resources: [3]', 'resources'],
+    ['actions: { test_scenarios: { run: "e2e", resources: [emulator] } }', 'actions.test_scenarios.resources'],
+    ['resources: [emulator]' + String.fromCharCode(10) + 'actions: { test_scenarios: { run: "e2e", resources: emulator } }', 'actions.test_scenarios.resources']
   ]
   for (const [yaml, key] of cases) {
     assert.throws(() => loadProjectConfig(makeRepo(yaml)), (e) => {
@@ -202,6 +209,14 @@ test('paths defaults to an empty mapping and must be a mapping', () => {
   assert.deepEqual(loadProjectConfig(makeRepo(undefined)).config.paths, {})
   assert.equal(loadProjectConfig(makeRepo('paths:\n  features: docs/f\n')).config.paths.features, 'docs/f')
   assert.throws(() => loadProjectConfig(makeRepo('paths: x\n')), ProjectConfigError)
+})
+
+test('resources lists shared resource names', () => {
+  assert.deepEqual(loadProjectConfig(makeRepo('resources: [emulator, android-avd.2]\n')).config.resources, ['emulator', 'android-avd.2'])
+  const c = loadProjectConfig(makeRepo(['resources: [emulator]', 'actions:', '  test_scenarios: { run: "e2e", resources: [emulator] }', ''].join(String.fromCharCode(10)))).config
+  assert.deepEqual(c.actions.test_scenarios.resources, ['emulator'])
+  assert.ok(RESOURCE_NAME.test('db_1'))
+  assert.ok(!RESOURCE_NAME.test('../x'))
 })
 
 test('scenario suites are gate, nightly and owner', () => {

@@ -23,6 +23,18 @@ test('parseArgs requires feature, phase and event and checks their values', () =
   assert.throws(() => parseArgs(['--feature']), /missing value for --feature/);
 });
 
+test('lock events need resource and who, not feature or phase', () => {
+  assert.throws(() => parseArgs(['--event', 'lock-acquire', '--who', 'T-1']), /--resource is required/);
+  assert.throws(() => parseArgs(['--event', 'lock-wait', '--resource', 'emu', '--who', 'T-1', '--wait-ms', '1.5']), /whole number/);
+  const o = parseArgs(['--event', 'lock-acquire', '--resource', 'emu', '--who', 'T-1', '--wait-ms', '1500']);
+  const ev = buildEvent(o, new Date(0));
+  assert.deepEqual(Object.keys(ev), ['ts', 'event', 'resource', 'who', 'wait_ms']);
+  assert.equal(ev.wait_ms, 1500);
+  const withFeature = buildEvent(parseArgs(['--event', 'lock-release', '--resource', 'emu', '--who', 'T-1', '--feature', 'F-1', '--held-ms', '20']));
+  assert.equal(withFeature.feature, 'F-1');
+  assert.equal(withFeature.held_ms, 20);
+});
+
 test('buildEvent omits empty optional fields', () => {
   const ev = buildEvent({ feature: 'F-1', phase: 'build', event: 'start' }, new Date(0));
   assert.deepEqual(Object.keys(ev), ['ts', 'feature', 'phase', 'event']);

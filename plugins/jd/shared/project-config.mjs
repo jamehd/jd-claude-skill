@@ -28,6 +28,7 @@ const DEFAULTS = {
   audits: { always: ['jd:error-audit'], when_ui: ['jd:ui-design-audit'], when_schema: ['jd:db-audit'] },
   limits: { fix_attempts: 3, rework_rounds: 2, features_active: 1 },
   quality: { heavy_measurements: 'build' },
+  resources: [],
   models: { large_task: 'opus', small_task: 'sonnet' },
   board: { port: 4400, data_dir: 'project-board/data', branch_prefix: 'board/' },
   hooks: { req_check: true, conventions: true }
@@ -36,6 +37,8 @@ const DEFAULTS = {
 const HEAVY_MEASUREMENTS = ['build', 'release']
 
 export const SCENARIO_SUITES = ['gate', 'nightly', 'owner']
+
+export const RESOURCE_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]*$/
 
 const ACCEPTANCE_ACTIONS = ['acceptance_up', 'acceptance_seed', 'acceptance_run']
 const OPTIONAL_ACTIONS = [...ACCEPTANCE_ACTIONS, 'env_check']
@@ -101,6 +104,24 @@ export function loadProjectConfig(repoRoot) {
       throw new ProjectConfigError(`${file}: "actions.${name}" must be a mapping with a "run" string`, {
         file,
         key: `actions.${name}`
+      })
+    }
+  }
+  for (const name of config.resources) {
+    if (typeof name !== 'string' || !RESOURCE_NAME.test(name)) {
+      throw new ProjectConfigError(`${file}: "resources" entries must be names of letters, digits, ".", "_" or "-"`, {
+        file,
+        key: 'resources'
+      })
+    }
+  }
+  for (const [name, action] of Object.entries(config.actions ?? {})) {
+    const uses = isPlainObject(action) ? action.resources : undefined
+    if (uses === undefined) continue
+    if (!Array.isArray(uses) || uses.some((r) => !config.resources.includes(r))) {
+      throw new ProjectConfigError(`${file}: "actions.${name}.resources" must list names from "resources"`, {
+        file,
+        key: `actions.${name}.resources`
       })
     }
   }

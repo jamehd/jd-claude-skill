@@ -53,6 +53,31 @@ machine is not fit to run scenarios.
   blocker in one step, stops the build with reason `environment`.
 - A fault that `env_check` did not catch becomes a follow-up task to extend the check.
 
+## Shared resources
+
+`resources` in `project.yaml` names what agents on this machine share, for example one emulator.
+Implementers, fixers and `jd:qa-runner` take a declared resource through the lock tool before
+using it, and never through an ad hoc lock file:
+
+```bash
+node <plugin>/tools/resource-lock/lock.mjs run <resource> --who <task ID or qa-runner> --feature <ID> --repo <repository root> -- <command>
+```
+
+- `run` waits its turn in a first-in, first-out queue, runs the command, always releases and
+  returns the command's exit code. For a few commands in a row, use `acquire` before and
+  `release` after with the same `--who`, and `--stale` longer than the work.
+- An action that lists `resources` runs this way; so does any other command that uses a declared
+  resource (a single device test, a real-provider check). Several resources are taken in the
+  order of `resources`, by nesting `run`.
+- Hold a resource only while the command runs: never across code edits, reviews or waits for
+  other work. `env_check` runs inside the lock when it checks the resource.
+- `lock.mjs status` shows the holder, how long it has held the lock, and the queue. Locks live in
+  `<git common dir>/jd-locks/`, shared by every worktree and never committed (`--dir` or
+  `JD_LOCK_DIR` when several repositories share a device). A holder whose process is gone, or
+  with no sign of life past its stale limit, is cleared with a warning.
+- Every wait, acquire and release is a flow event (`events.md`), so the report shows time lost
+  queueing.
+
 ## Steps
 
 Write "Current step: build <n>" to `paths.status` as each step starts, and append the matching flow
@@ -89,8 +114,9 @@ event (`events.md`: phase `build`, or `verify` for step 7).
      reporting done, the implementer checks its own diff against them and records the result
      under "Self-check" in the task file; an item it could not satisfy is written there, not hidden.
    - Implementers run the inner loop only: `actions.test_all` and the task's own scenarios through
-     `actions.test_scenarios_only`, after `actions.env_check` ("Environment check"). They never run
-     or wait for the gate suite, load or soak.
+     `actions.test_scenarios_only`, after `actions.env_check` ("Environment check") and through the
+     resource lock when they use a declared resource ("Shared resources"). They never run or wait
+     for the gate suite, load or soak.
    - Each task review uses superpowers:requesting-code-review for spec and quality; a `high` task
      also gets `jd:security-reviewer` on its commits. Critical/High findings are fixed within the
      task (they count against its `attempts`). The quality review also checks the diff against the

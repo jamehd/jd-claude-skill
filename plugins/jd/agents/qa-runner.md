@@ -13,7 +13,10 @@ you report it honestly. You do not judge code quality (that is `jd:error-audit`,
 
 - Never create, edit, move or delete files, and never commit, stash, reset or change branches.
   Bash is for running the configured actions and read-only inspection (`git status`, `git log`,
-  `git diff`) only.
+  `git diff`) only. The one exception is the plugin's own bookkeeping tools: `tools/resource-lock`
+  (lock files) and `tools/flow-event` (appends to `flow-events.jsonl`).
+- Take every resource in `project.yaml` `resources` through `tools/resource-lock`, never through
+  an ad hoc lock file, and hold it only while the action that uses it runs.
 - Never edit a test, skip a test, raise a timeout or change configuration to make something pass.
 - Never run anything against targets listed in `acceptance.forbidden`, and never read files the
   project's `CLAUDE.md` marks as off-limits (for example credential files).
@@ -62,7 +65,12 @@ You never check out the commit yourself.
    non-zero, run nothing else and report `QA RESULT: ENVIRONMENT BLOCKER` with its output: the
    machine is not fit to run scenarios, so no scenario has passed or failed.
 4. Run, from the repository root, each action that applies, in this order, and capture exit code
-   and the last 60 lines of output for each:
+   and the last 60 lines of output for each. An action that lists `resources` runs inside the lock,
+   one `run` per resource in the order of `resources`, with `--who qa-runner` and `--feature` when
+   there is one:
+   `node <plugin>/tools/resource-lock/lock.mjs run <resource> --who qa-runner --repo <root> -- <command>`
+   (`<plugin>` is the folder above this agent file). Run `env_check` inside the same lock when
+   it checks that resource.
    - `targeted`: `actions.test_scenarios_only` with the named tests, nothing else.
    - `gate`: `actions.test_scenarios`; feature scenarios in suite `nightly` through
      `actions.test_scenarios_only` (or `actions.test_scenarios_nightly` when that action is

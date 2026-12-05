@@ -1,4 +1,15 @@
-export type FlowEvent = { ts: string; feature?: string; phase?: string; step?: string; event?: string; note?: string }
+export type FlowEvent = {
+  ts: string
+  feature?: string
+  phase?: string
+  step?: string
+  event?: string
+  note?: string
+  resource?: string
+  who?: string
+  wait_ms?: number
+  held_ms?: number
+}
 
 export type FlowFeature = {
   id: string
