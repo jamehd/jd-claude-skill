@@ -93,6 +93,11 @@ event (`events.md`: phase `build`, or `verify` for step 7).
    **never reset** them, only add or amend.
    - Set `risk` on every task (`tiers.md`) and size tasks for one implementer session; test
      harnesses, load and soak tooling are their own tasks.
+   - Harness first (`tiers.md`): a task that creates new test tooling for a real device or a real
+     external provider (a device driver, a real-push or real-payment check, a provider sandbox
+     client) is planned before the product tasks whose scenarios depend on it, and those tasks
+     name it under "Depends on". It is done only after its known-good path check passes and is
+     recorded under "Known-good path" in its task file.
    - More than `limits.feature_tasks` tasks → stop and propose a split to the owner, unless the
      brief records that the owner kept the feature whole.
    - Process debt first (`tiers.md`): a missing `test_scenarios_only` or `test_scenarios_nightly`,
@@ -138,6 +143,14 @@ event (`events.md`: phase `build`, or `verify` for step 7).
    - On failure use superpowers:systematic-debugging and increment that task's `attempts`; check
      the limit before every new attempt. An environment blocker is not a failure here
      ("Environment check").
+   - Failure verdict: when a scenario fails while its test harness is new or changed in this
+     build, the debugger first writes a verdict under "Failure verdicts" in the task file, before
+     any fix: `harness` (the test tooling is wrong), `product` (the product is wrong) or
+     `environment` (the machine is wrong), each with the evidence that decides it (log lines,
+     a rerun on the known-good path, a manual check). A `harness` fix goes to the harness task
+     and counts against its `attempts`; a `product` fix to the product task; `environment`
+     follows "Environment check" and counts nowhere. One failure may get two verdicts, one per
+     cause, each with its own evidence.
    - When this feature creates an action named in "Delivers", run it once; if it works, set its
      `pending: false` in `project.yaml` immediately so the following steps use it. A measuring tool
      gets the short dry run in `quality.md` before its task is done.
@@ -160,6 +173,8 @@ event (`events.md`: phase `build`, or `verify` for step 7).
    - The audits from step 6 are already done; rerun them only on code changed since.
      The UI audit uses `design_system` and records "no UI surface in changes" when there is none.
      Skills in `audits.when_schema` when schema or queries changed.
+   - A failure of a scenario whose harness is new or changed in this build first gets a failure
+     verdict (step 5) in the task file of the harness or product task it points to.
    - A failure (not an environment blocker) is a counted cycle: fix, review the fix's diff (code review; plus
      `jd:security-reviewer` when the feature or the touched task is `high`), rerun the failed and
      touched scenarios with `actions.test_scenarios_only`, then dispatch `jd:qa-runner` in gate mode

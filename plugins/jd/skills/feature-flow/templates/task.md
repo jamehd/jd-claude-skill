@@ -31,6 +31,23 @@ Out:
 
 ## Notes for the agent
 
+## Known-good path
+
+Only for a task that creates or changes test tooling for a real device or a real external provider:
+the harness run on a path whose correct behaviour is independently known, before product tasks
+depend on it.
+
+- Path and why its behaviour is known: <accepted scenario / provider sample / owner-confirmed step>
+- Command: <exact command>
+- Result: <date, what the harness reported, and the deliberate failure it caught>
+
+## Failure verdicts
+
+One row per failure of a scenario whose harness is new or changed in this build, written before the fix.
+
+| Date | Scenario | Verdict (harness / product / environment) | Evidence | Fixed in |
+|---|---|---|---|---|
+
 ## Self-check
 
 Filled by the implementer against the rules it was given (`CLAUDE.md`, comment rule, error

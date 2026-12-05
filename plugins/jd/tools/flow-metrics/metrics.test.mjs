@@ -146,8 +146,8 @@ test('renders reasons by version and hours to done', () => {
   assert.equal(summary[0].medianHoursToDone, 15);
   const md = renderMarkdown({ rows, summary });
   assert.match(md, /## Reasons by plugin version/);
-  assert.match(md, /\| Plugin \| missed-requirement \| wrong-scope \| wrong-assumption \| quality-budget \| ux-wording \| defect \| environment \| other \|/);
-  assert.match(md, /\| 0\.39\.0 \| 0 \| 1 \| 0 \| 0 \| 0 \| 2 \| 0 \| 0 \|/);
+  assert.match(md, /\| Plugin \| missed-requirement \| wrong-scope \| wrong-assumption \| quality-budget \| ux-wording \| defect \| environment \| test-harness \| other \|/);
+  assert.match(md, /\| 0\.39\.0 \| 0 \| 1 \| 0 \| 0 \| 0 \| 2 \| 0 \| 0 \| 0 \|/);
   assert.match(md, /Hours to done/);
   assert.match(md, /\| 10\.0 \|/);
 });

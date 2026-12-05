@@ -52,7 +52,7 @@ export function postMergeFixes(repo, main, id, doneAt) {
   }).length;
 }
 
-export const REASON_SLUGS = ['missed-requirement', 'wrong-scope', 'wrong-assumption', 'quality-budget', 'ux-wording', 'defect', 'environment', 'other'];
+export const REASON_SLUGS = ['missed-requirement', 'wrong-scope', 'wrong-assumption', 'quality-budget', 'ux-wording', 'defect', 'environment', 'test-harness', 'other'];
 
 export function countReasons(list) {
   const counts = Object.fromEntries(REASON_SLUGS.map((s) => [s, 0]));

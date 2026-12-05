@@ -1,6 +1,6 @@
 # Reason categories
 
-Every brief correction, rework note and stop gets one slug; a rework round may list several, comma-separated. Metrics group by it.
+Every brief correction, rework note and stop gets one slug; a rework round may list several, comma-separated. Metrics group by it. Failure verdicts in task files (`harness`, `product`, `environment`) map to `test-harness`, `defect` and `environment` when they end in a stop.
 
 | Slug | Meaning |
 |---|---|
@@ -10,7 +10,8 @@ Every brief correction, rework note and stop gets one slug; a rework round may l
 | `quality-budget` | A crash, leak or performance budget was missing or wrong |
 | `ux-wording` | Labels, messages or layout |
 | `defect` | The build does not do what the accepted scenario says |
-| `environment` | Missing tool, credential, service or data |
+| `environment` | Missing tool, credential, service or data, or an unhealthy machine (out of memory, device not responding, port busy) |
+| `test-harness` | The test tooling, not the product, was wrong (a `harness` failure verdict) |
 | `other` | None of the above; say why in the note |
 
 ## Turning a correction into an eval case

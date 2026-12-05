@@ -145,6 +145,15 @@ acceptable); the owner may keep it whole by saying so explicitly.
 
 - Plan tasks small enough for one implementer session: one area, one kind of work. Test harnesses,
   load tests and soak tooling are separate tasks from product code.
+- Harness first: new test tooling for a real device or a real external provider is built and proven
+  before the product tasks that depend on it, so harness bugs and product bugs never share one
+  failing run. Proven means a known-good path check: the harness runs a path whose correct
+  behaviour is independently known (an accepted feature's flow, a provider's sample or test
+  account, a step the owner or a manual run has confirmed) and reports it correctly, including
+  one deliberate failure it must catch. The task file records the path, the command and the
+  result under "Known-good path". While a harness is new or changed in a build, every failure of
+  its scenarios gets a `harness` / `product` / `environment` verdict with evidence before a
+  fix (`build.md` step 5).
 - Implementers run only the inner loop. Load, soak, the gate suite and anything longer than a few
   minutes run in the coordinator or `jd:qa-runner`, never inside an implementer that waits for them.
   The one exception is a change under `impact.always_full`, for which `tools/impact` selects the
