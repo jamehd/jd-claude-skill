@@ -44,6 +44,10 @@ A growing library of personal engineering skills that work across projects: proj
 
 Agents ship in `plugins/jd/agents/` as subagent types `jd:<name>` and are available to any session that has the plugin installed.
 
+## Upgrading to 0.44.1
+
+No configuration change. `tools/impact` selects only `gate` and `nightly` scenarios (release budgets are measured by load, soak or bench, which a targeted scenario run cannot execute) and treats `—`, `–`, `-`, `none` and `n/a` in the Modules column as empty.
+
 ## Upgrading to 0.44.0
 
 Five process changes from a retrospective of a long, device-heavy build. All new `project.yaml` keys are optional and backward compatible: without them a project behaves as in 0.43.0.

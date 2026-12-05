@@ -93,16 +93,20 @@ export function parseCatalogue(text) {
       feature: at('feature'),
       state: at('state').toLowerCase(),
       suite: (at('suite') || 'gate').toLowerCase(),
-      modules: at('modules').split(/[,;]/).map(normalize).filter((m) => m && m !== '-' && m.toLowerCase() !== 'none')
+      modules: at('modules').split(/[,;]/).map(normalize).filter((m) => m && !EMPTY_CELLS.has(m.toLowerCase()))
     });
   }
   return rows;
 }
 
+const EMPTY_CELLS = new Set(['-', '—', '–', 'none', 'n/a']);
+// Only suites a targeted scenario run can execute; release budgets are measured by load, soak or bench.
+const TARGETABLE_SUITES = new Set(['gate', 'nightly']);
+
 export function selectScenarios(scenarios, files, impact = {}) {
   const shared = impact.shared_paths ?? [];
   const full = impact.always_full ?? [];
-  const runnable = scenarios.filter((s) => s.state === 'active' && s.suite !== 'owner');
+  const runnable = scenarios.filter((s) => s.state === 'active' && TARGETABLE_SUITES.has(s.suite));
   const picked = new Map();
   const pick = (s, why) => {
     if (!picked.has(s.id)) picked.set(s.id, { id: s.id, feature: s.feature, suite: s.suite, because: [] });

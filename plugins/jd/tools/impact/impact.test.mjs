@@ -130,3 +130,17 @@ test('the CLI fails clearly without a scenario catalogue', () => {
   assert.equal(r.status, 1);
   assert.match(r.stderr, /no scenario catalogue/);
 });
+
+test('release budgets are never selected and dash cells count as empty', () => {
+  const cat = [
+    '| Scenario | State | Suite | Modules |',
+    '|---|---|---|---|',
+    '| R-Q1 | active | release | backend/x |',
+    '| G-S1 | active | gate | backend/x |',
+    '| E-S1 | active | gate | \u2014 |'
+  ].join('\n');
+  const rows = parseCatalogue(cat);
+  assert.deepEqual(rows[2].modules, []);
+  const r = selectScenarios(rows, ['backend/x/a.go']);
+  assert.deepEqual(r.scenarios.map((s) => s.id), ['G-S1']);
+});
