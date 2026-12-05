@@ -9,5 +9,10 @@ ID), `retired` (removed with owner approval).
 
 Quality budget rows (`<ID>-Q<n>`) live here too; their summary states the budget and the action.
 
-| Scenario | Feature | Summary | State | Suite | Automated test |
-|---|---|---|---|---|---|
+`Modules` lists, comma-separated, the repository paths or globs of the code a scenario exercises.
+`tools/impact` maps a task's changed files to scenarios through it (and through `impact.shared_paths`
+and `impact.always_full` in `project.yaml`), so a task reruns the scenarios of other features it
+may break. A scenario with an empty `Modules` is selected only when the whole gate suite is.
+
+| Scenario | Feature | Summary | State | Suite | Modules | Automated test |
+|---|---|---|---|---|---|---|

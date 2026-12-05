@@ -14,6 +14,8 @@ import {
   SCENARIO_SUITES
 } from './project-config.mjs'
 
+const NL = String.fromCharCode(10)
+
 function makeRepo(yaml, dirName = 'repo') {
   const root = path.join(mkdtempSync(path.join(tmpdir(), 'pc-')), dirName)
   mkdirSync(path.join(root, 'project-board'), { recursive: true })
@@ -48,6 +50,7 @@ test('missing file returns found:false with all defaults', () => {
   assert.deepEqual(c.limits, { fix_attempts: 3, rework_rounds: 2, features_active: 1 })
   assert.equal(c.language.docs, 'en')
   assert.deepEqual(c.resources, [])
+  assert.deepEqual(c.impact, { shared_paths: [], always_full: [] })
 })
 
 test('NetbarBox-shaped partial file keeps P1 values and defaults new keys', () => {
@@ -139,6 +142,8 @@ test('wrong types throw with key', () => {
     ['resources: emulator', 'resources'],
     ['resources: [emulator, "two words"]', 'resources'],
     ['resources: [3]', 'resources'],
+    ['impact: { shared_paths: backend/auth }', 'impact.shared_paths'],
+    ['impact: { always_full: [3] }', 'impact.always_full'],
     ['actions: { test_scenarios: { run: "e2e", resources: [emulator] } }', 'actions.test_scenarios.resources'],
     ['resources: [emulator]' + String.fromCharCode(10) + 'actions: { test_scenarios: { run: "e2e", resources: emulator } }', 'actions.test_scenarios.resources']
   ]
@@ -217,6 +222,12 @@ test('resources lists shared resource names', () => {
   assert.deepEqual(c.actions.test_scenarios.resources, ['emulator'])
   assert.ok(RESOURCE_NAME.test('db_1'))
   assert.ok(!RESOURCE_NAME.test('../x'))
+})
+
+test('impact keys take path lists and keep the other default', () => {
+  const c = loadProjectConfig(makeRepo('impact:' + NL + '  shared_paths: [backend/internal/auth, "tools/e2e/**/helpers"]' + NL)).config
+  assert.deepEqual(c.impact.shared_paths, ['backend/internal/auth', 'tools/e2e/**/helpers'])
+  assert.deepEqual(c.impact.always_full, [])
 })
 
 test('scenario suites are gate, nightly and owner', () => {

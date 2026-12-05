@@ -36,6 +36,7 @@ Out:
 Filled by the implementer against the rules it was given (`CLAUDE.md`, comment rule, error
 contract, security checklist rows for this task's area): each item ok, or what is still open and why.
 
+- [ ] Impact regression: `tools/impact` IDs <list / whole gate suite / none>, result <pass / fixed: what>, scenarios without Modules <list / none>
 - [ ] Comment rule: no forbidden comment added (restating code, banners, change history, empty docstrings, commented-out code): <ok / open: reason>
 - [ ] <rule or checklist row>: <ok / open: reason>
 

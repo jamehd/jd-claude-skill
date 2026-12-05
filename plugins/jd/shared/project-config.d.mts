@@ -42,6 +42,7 @@ export interface ProjectConfig {
   acceptance?: { environment?: string; forbidden?: string[]; [key: string]: unknown }
   quality: { heavy_measurements: 'build' | 'release'; [key: string]: unknown }
   resources: string[]
+  impact: { shared_paths: string[]; always_full: string[]; [key: string]: unknown }
   limits: { fix_attempts: number; rework_rounds: number; features_active: number; [key: string]: unknown }
   models: { large_task: string; small_task: string; [key: string]: unknown }
   board: { port: number; data_dir: string; branch_prefix: string; [key: string]: unknown }

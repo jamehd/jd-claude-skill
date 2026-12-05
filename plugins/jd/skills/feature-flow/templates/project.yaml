@@ -42,6 +42,13 @@ actions:
 # Resources one machine shares between agents (e.g. a single emulator). Taken only through tools/resource-lock.
 resources: []
 
+# tools/impact: changed files select scenarios through the scenario catalogue's Modules column.
+impact:
+  # A change under one of these selects every active scenario that lists the path or anything inside it.
+  shared_paths: []
+  # A change under one of these selects the whole gate suite.
+  always_full: []
+
 design_system: DESIGN_SYSTEM.md
 
 audits:

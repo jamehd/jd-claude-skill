@@ -100,7 +100,8 @@ event (`events.md`: phase `build`, or `verify` for step 7).
      its own task ahead of the product tasks, unless the brief records that the owner deferred it.
    Quote titles and values that contain `:` in the frontmatter, or the board skips the file.
 4. Write one automated test per scenario and per quality budget in `acceptance.md` first; confirm they fail; record test
-   names in `acceptance.md` and `paths.scenarios`. Put each test in the suite its row names
+   names in `acceptance.md` and `paths.scenarios`, and correct each scenario's `Modules` to the real paths
+   once the plan has fixed them. Put each test in the suite its row names
    (`gate` or `nightly`); `owner` scenarios get no test (`owner check`); waits the product must observe use scaled, configurable values in `gate`.
 5. Implement with superpowers:subagent-driven-development and superpowers:test-driven-development,
    one task at a time, models per the task's `risk` and size (`tiers.md`). Set a task
@@ -113,10 +114,20 @@ event (`events.md`: phase `build`, or `verify` for step 7).
      checklist rows of `../../agents/security-reviewer.md` that match the task's area. Before
      reporting done, the implementer checks its own diff against them and records the result
      under "Self-check" in the task file; an item it could not satisfy is written there, not hidden.
-   - Implementers run the inner loop only: `actions.test_all` and the task's own scenarios through
-     `actions.test_scenarios_only`, after `actions.env_check` ("Environment check") and through the
-     resource lock when they use a declared resource ("Shared resources"). They never run or wait
-     for the gate suite, load or soak.
+   - Implementers run the inner loop only: `actions.test_all`, the task's own scenarios and the
+     impacted scenarios of other features through `actions.test_scenarios_only`, after
+     `actions.env_check` ("Environment check") and through the resource lock when they use a
+     declared resource ("Shared resources"). They never run or wait for the gate suite, load or
+     soak, except when impact selects the whole gate suite (below).
+   - Impact regression, before a task goes to `review`: run
+     `node <plugin>/tools/impact/impact.mjs --repo <repository root> --task <task ID>`. It maps the
+     task's changed files (its commits plus uncommitted changes; `--base <rev>` for another range)
+     to `active` scenarios through the `Modules` column of `paths.scenarios` and
+     `impact.shared_paths`, and prints their IDs in the form `test_scenarios_only` takes. Run them
+     together with the task's own scenarios. When it reports the whole gate suite
+     (`impact.always_full`), run `actions.test_scenarios` instead. A failure there is fixed in the
+     task and counts against its `attempts`, like any other. Record the IDs and results under
+     "Self-check"; scenarios it lists as without `Modules` are noted there, not run.
    - Each task review uses superpowers:requesting-code-review for spec and quality; a `high` task
      also gets `jd:security-reviewer` on its commits. Critical/High findings are fixed within the
      task (they count against its `attempts`). The quality review also checks the diff against the

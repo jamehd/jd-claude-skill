@@ -29,6 +29,7 @@ const DEFAULTS = {
   limits: { fix_attempts: 3, rework_rounds: 2, features_active: 1 },
   quality: { heavy_measurements: 'build' },
   resources: [],
+  impact: { shared_paths: [], always_full: [] },
   models: { large_task: 'opus', small_task: 'sonnet' },
   board: { port: 4400, data_dir: 'project-board/data', branch_prefix: 'board/' },
   hooks: { req_check: true, conventions: true }
@@ -113,6 +114,11 @@ export function loadProjectConfig(repoRoot) {
         file,
         key: 'resources'
       })
+    }
+  }
+  for (const key of ['shared_paths', 'always_full']) {
+    if (config.impact[key].some((p) => typeof p !== 'string' || !p.trim())) {
+      throw new ProjectConfigError(`${file}: "impact.${key}" must list paths or globs`, { file, key: `impact.${key}` })
     }
   }
   for (const [name, action] of Object.entries(config.actions ?? {})) {

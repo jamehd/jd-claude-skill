@@ -2,9 +2,9 @@
 
 Scenario IDs are permanent. Changing or retiring one needs owner approval in a brief.
 
-| ID | Given | When | Then | Timing | Suite | Automated test |
-|---|---|---|---|---|---|---|
-| <ID>-S1 | <starting state> | <action by a person or system> | <result observable in the acceptance environment> | <e.g. within 10 s> | <gate / nightly / owner> | <test name, filled at build; `owner check` for suite owner> |
+| ID | Given | When | Then | Timing | Suite | Modules | Automated test |
+|---|---|---|---|---|---|---|---|
+| <ID>-S1 | <starting state> | <action by a person or system> | <result observable in the acceptance environment> | <e.g. within 10 s> | <gate / nightly / owner> | <paths or globs of the code it exercises, comma-separated> | <test name, filled at build; `owner check` for suite owner> |
 
 ## Quality budgets
 

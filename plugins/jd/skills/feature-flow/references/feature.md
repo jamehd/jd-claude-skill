@@ -29,7 +29,9 @@
      shared or legacy data, name the feature flag or switch that keeps it off in production until
      its release gate passes, or write that the project has none.
    - Set the risk tier and its reason, and the suite (`gate`, `nightly` or `owner`) of every scenario
-     and budget (`tiers.md`). A scenario that must observe a long real-time wait gets a scaled `gate`
+     and budget (`tiers.md`). Fill `Modules` for every new scenario: the repository paths or globs of
+     the code it exercises (handlers, services, screens, and the shared helpers it relies on), so
+     `tools/impact` reruns it when a later task changes them. A scenario that must observe a long real-time wait gets a scaled `gate`
      version and the real-time check in `nightly`. A scenario that needs the acceptance
      environment's real data is in suite `owner` (Automated test: `owner check`); cover the same
      behaviour on test data with a `gate` or `nightly` scenario where possible.

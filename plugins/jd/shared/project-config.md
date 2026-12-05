@@ -49,6 +49,9 @@ Required by: `feature-flow`, `plan-batch`, board. Everything else runs on defaul
 | `actions.env_check` | none (optional). Run before every scenario-suite run (implementer inner loop, fix reruns, every `jd:qa-runner` mode); a non-zero exit is an ENVIRONMENT BLOCKER, not a scenario failure, and counts against no attempt counter | feature-flow, qa-runner |
 | `resources` | `[]`. Names (letters, digits, `.`, `_`, `-`) of resources one machine shares between agents, for example `emulator`. Agents take a declared resource only through `tools/resource-lock`, which then refuses undeclared names; other entries throw | feature-flow, qa-runner, resource-lock |
 | `actions.<name>.resources` | none (optional). The resources from `resources` an action uses; `jd:qa-runner`, implementers and fixers run that action through `tools/resource-lock`. A name not in `resources` throws | feature-flow, qa-runner |
+| `impact.shared_paths` | `[]`. Paths or globs of shared behaviour (test helpers, seed data, auth, rate limits). A change anywhere under one selects every `active` scenario whose `Modules` lists that path or anything inside it (`tools/impact`) | feature-flow, impact |
+| `impact.always_full` | `[]`. Paths or globs whose change selects the whole gate suite (`tools/impact`) | feature-flow, impact |
+| Scenario `Modules` column (in `acceptance.md` and `paths.scenarios`) | empty. Comma-separated paths or globs (repository-relative) of the code each scenario exercises; `tools/impact` maps changed files to scenarios through it | feature-flow, impact |
 | Scenario `Suite` column (in `acceptance.md` and `paths.scenarios`, not in this file) | `gate`, `nightly` or `owner` (`SCENARIO_SUITES`); `owner` scenarios are checked by the owner at Gate B, never by `jd:qa-runner` | feature-flow, qa-runner |
 | `board.port` | `4400` | board |
 | `board.data_dir` | `project-board/data` | board |

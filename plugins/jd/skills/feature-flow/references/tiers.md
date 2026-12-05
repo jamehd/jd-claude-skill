@@ -30,7 +30,7 @@ run"): `build` (default) as in the ladder below; `release` takes `test_load`, `t
 | Check | `low` | `medium` | `high` |
 |---|---|---|---|
 | Rules given to the implementer, self-checked before done | `CLAUDE.md` rules + comment rule + error contract | + matching security checklist rows | + every security checklist row |
-| Inner loop, per task and per fix (implementer) | `test_all` + the task's own scenarios | same | same |
+| Inner loop, per task and per fix (implementer) | `test_all` + the task's own scenarios + impacted scenarios of other features (`tools/impact`) | same | same |
 | Review per task | spec + quality review | same | same + `jd:security-reviewer` on the task's commits |
 | Whole-branch code review (build step 6) | none | once | once + `jd:security-reviewer` on the branch |
 | Verification (build step 7, `jd:qa-runner`, once) | gate suite + feature scenarios + `test_all`, `test_integration`, `lint`, `gen_check`, `test_bench` | + `test_load` when a budget names it, + `test_soak_short` when a budget names `test_soak` (`build` only) | + conditional actions (`when`) |
@@ -123,8 +123,8 @@ review of earlier fix cycles after a measurement has already passed on them.
 
 ## Fix cycles
 
-A fix reruns what failed plus the scenarios of the touched area through
-`actions.test_scenarios_only`, then the gate verification once. It does not rerun the whole ladder
+A fix reruns what failed plus the scenarios of the touched area (`tools/impact` on the fix's
+commits) through `actions.test_scenarios_only`, then the gate verification once. It does not rerun the whole ladder
 after every edit. Without `test_scenarios_only`, run the gate suite.
 
 `actions.env_check` runs before every scenario-suite run. A failing check, or a failure whose
@@ -147,6 +147,12 @@ acceptable); the owner may keep it whole by saying so explicitly.
   load tests and soak tooling are separate tasks from product code.
 - Implementers run only the inner loop. Load, soak, the gate suite and anything longer than a few
   minutes run in the coordinator or `jd:qa-runner`, never inside an implementer that waits for them.
+  The one exception is a change under `impact.always_full`, for which `tools/impact` selects the
+  whole gate suite.
+- Cross-feature regressions are caught inside the task that causes them: each scenario lists the
+  code it exercises in `Modules`, and `tools/impact` runs the scenarios of other features whose
+  modules a task changed, or all that list a changed `impact.shared_paths` entry (shared test
+  helpers, seed data, authentication, rate limits).
 - Models: `low` tasks and test tooling use `models.small_task`; `high` tasks use `models.large_task`;
   `medium` by size, as the task file says.
 - The coordinator keeps its own context small: it reads agent summaries, not their logs, and keeps
