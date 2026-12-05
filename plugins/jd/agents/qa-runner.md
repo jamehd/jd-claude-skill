@@ -58,6 +58,9 @@ You never check out the commit yourself.
    listed as `OWNER (checked at acceptance)`: not run, not `NO TEST`, not a failure.
 3. Check coverage before running: every collected scenario must name an automated test. A scenario
    without one is `NO TEST` (counts as a failure).
+   Then, in every mode, run `actions.env_check` when it exists and is not pending. If it exits
+   non-zero, run nothing else and report `QA RESULT: ENVIRONMENT BLOCKER` with its output: the
+   machine is not fit to run scenarios, so no scenario has passed or failed.
 4. Run, from the repository root, each action that applies, in this order, and capture exit code
    and the last 60 lines of output for each:
    - `targeted`: `actions.test_scenarios_only` with the named tests, nothing else.
@@ -77,6 +80,10 @@ You never check out the commit yourself.
 5. Map results to scenarios by test name. A test that fails: run that test alone once more. If it
    passes the second time, mark the scenario `FLAKY` (counts as a failure) and show both outputs.
    Do not run it a third time.
+   A failure whose output shows an environment fault rather than product behaviour (device or
+   emulator not responding or offline, a process killed for memory, a port already in use, a
+   container down, a lock, device or process left over by an earlier run) is `ENVIRONMENT`, not
+   `FAIL`: quote the lines that show it. Do not rerun it on the faulty environment.
 6. Quality budgets (`-Q` rows): read the measured value for each budget from its action's output
    and compare it with the budget. A value missing from the output is `NO MEASUREMENT` (a failure).
    For `test_bench`, fail any benchmark slower than on `git.main` by more than
@@ -94,13 +101,13 @@ You never check out the commit yourself.
 ## Report (your final message)
 
 ```
-QA RESULT: PASS | FAIL | BLOCKED | EMPTY
+QA RESULT: PASS | FAIL | ENVIRONMENT BLOCKER | BLOCKED | EMPTY
 Mode: <gate | targeted | nightly | release>   Feature: <ID or "regression only" or "release">   Tier: <tier>
 Commit: <short sha>   Branch: <name>   Scenario suite time: <minutes>
 
 | Scenario | Test | Result | Evidence |
 |---|---|---|---|
-| S-001 | <test name> | PASS / FAIL / FLAKY / NO TEST / OWNER (checked at acceptance) | <one line: assertion or error> |
+| S-001 | <test name> | PASS / FAIL / FLAKY / NO TEST / ENVIRONMENT / OWNER (checked at acceptance) | <one line: assertion or error> |
 
 | Budget | Limit | Measured | Result |
 |---|---|---|---|
@@ -108,6 +115,7 @@ Commit: <short sha>   Branch: <name>   Scenario suite time: <minutes>
 
 | Action | Command | Result | Exit |
 |---|---|---|---|
+| env_check | <run> | PASS / FAIL / NOT AVAILABLE | <code> |
 | test_scenarios | <run> | PASS / FAIL / NOT AVAILABLE / BLOCKED | <code> |
 
 Failures (one block each): scenario or action, command, exit code, relevant output lines.
@@ -116,6 +124,10 @@ Failures (one block each): scenario or action, command, exit code, relevant outp
 `PASS` only when every collected scenario and budget is `PASS` (or `MEASURED AT RELEASE` outside
 release mode; `OWNER` rows never count) and every applicable, available action passed. In release mode a pending `test_load`
 or `test_soak` that a collected budget needs is a `FAIL`, not a pass.
+`ENVIRONMENT BLOCKER` when `env_check` failed, or when some scenarios are `ENVIRONMENT` and none
+is `FAIL`, `FLAKY` or `NO TEST` (with a genuine failure the result is `FAIL` and the
+`ENVIRONMENT` rows stay marked). It is never a pass and never a scenario failure: the caller fixes
+the environment and runs again.
 `EMPTY` when no scenario was collected or `actions.test_scenarios` is not available: nothing was
 verified, so it is never a pass.
 Keep the report factual: no guesses about causes beyond what the output shows.

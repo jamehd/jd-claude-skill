@@ -8,7 +8,7 @@ Skills that read the YAML directly apply the defaults below.
 Behaviour: a missing file yields all defaults (`found: false`); sections may be partial; user values
 override defaults per key (lists replace, mappings merge); unknown keys are kept. A wrong type for a
 key that has a default, invalid YAML, an invalid `requirements.id_pattern`, or an `actions.acceptance_*`
-entry without a `run` string throws
+or `actions.env_check` entry without a `run` string throws
 `ProjectConfigError` with `file` and `key`. Hooks swallow the error; the board refuses to start.
 
 Required by: `feature-flow`, `plan-batch`, board. Everything else runs on defaults.
@@ -46,6 +46,7 @@ Required by: `feature-flow`, `plan-batch`, board. Everything else runs on defaul
 | `quality.headroom_pct` / `timing_retry_pct` | `80` / `10` | feature-flow, qa-runner (read by the skill) |
 | `risk.high_paths` / `risk.high_topics` | `[]` / money, authentication, personal data, uploads, writes to shared or legacy data | feature-flow (read by the skill) |
 | `actions.acceptance_run` / `acceptance_up` / `acceptance_seed` | none (optional). When `acceptance_run` is set and not pending, Gate B starts `acceptance.environment` with these instead of `dev_up` / `dev_seed` / `dev_run` (`acceptanceStartActions`); never run by `jd:qa-runner` | feature-flow |
+| `actions.env_check` | none (optional). Run before every scenario-suite run (implementer inner loop, fix reruns, every `jd:qa-runner` mode); a non-zero exit is an ENVIRONMENT BLOCKER, not a scenario failure, and counts against no attempt counter | feature-flow, qa-runner |
 | Scenario `Suite` column (in `acceptance.md` and `paths.scenarios`, not in this file) | `gate`, `nightly` or `owner` (`SCENARIO_SUITES`); `owner` scenarios are checked by the owner at Gate B, never by `jd:qa-runner` | feature-flow, qa-runner |
 | `board.port` | `4400` | board |
 | `board.data_dir` | `project-board/data` | board |
@@ -65,5 +66,5 @@ Validation at board start: `git.main` and `board.branch_prefix` must be valid br
 The board's `/api/info` endpoint is unauthenticated (even with a password) and returns only the
 project name.
 
-Other keys (`actions` other than `acceptance_*`, `acceptance`, `quality.bench_regression_pct`, `git.remote`, `git.commit_footer`) are feature-flow
+Other keys (`actions` other than `acceptance_*` and `env_check`, `acceptance`, `quality.bench_regression_pct`, `git.remote`, `git.commit_footer`) are feature-flow
 settings with no defaults; see the feature-flow `templates/project.yaml`.

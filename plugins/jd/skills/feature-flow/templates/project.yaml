@@ -31,6 +31,8 @@ actions:
   dev_up: { run: "<start dev dependencies>", pending: true }
   dev_seed: { run: "<load sample data>", pending: true }
   dev_run: { run: "<run the app for acceptance>", pending: true }
+  # Optional: checks the machine before every scenario-suite run and exits non-zero with the reason.
+  # env_check: { run: "<memory headroom, container engine up, ports free, a freshly booted device>" }
   # Optional: when acceptance_run is set, Gate B starts acceptance.environment with these instead of dev_*.
   # acceptance_up: { run: "<start the acceptance environment's dependencies>" }
   # acceptance_seed: { run: "<prepare acceptance data, if any>" }

@@ -127,6 +127,10 @@ A fix reruns what failed plus the scenarios of the touched area through
 `actions.test_scenarios_only`, then the gate verification once. It does not rerun the whole ladder
 after every edit. Without `test_scenarios_only`, run the gate suite.
 
+`actions.env_check` runs before every scenario-suite run. A failing check, or a failure whose
+evidence shows an environment fault, is an environment blocker: it is fixed and the run repeated,
+and it is never a fix cycle (`build.md`, "Environment check").
+
 A failed measurement repeats only the failed action, after the fix's review. Passed measurements are
 kept when the fix does not touch the code path they measure; the report says which were kept and
 why.

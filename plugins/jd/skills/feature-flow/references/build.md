@@ -31,6 +31,28 @@ superpowers:using-git-worktrees, and never merge here. Merging happens only in `
   named in it, and end.
 - Every stop report follows `templates/stop-report.md`, including its `## Stops` row.
 
+## Environment check
+
+`actions.env_check` (optional; skipped when missing or pending) checks the machine before a
+scenario suite runs: whatever the project defines, for example memory headroom, the container
+engine up, ports free, a freshly booted device. It exits non-zero and prints the reason when the
+machine is not fit to run scenarios.
+
+- Run it right before every scenario-suite run: an implementer's own and impacted scenarios in
+  step 5, fix-cycle reruns through `actions.test_scenarios_only`, and every `jd:qa-runner` run
+  (gate, targeted, nightly, release), which runs it itself.
+- A failing check is an **ENVIRONMENT BLOCKER**, not a scenario failure: run no scenario, fix the
+  environment (start the container engine, free the port, cold-boot the device), run the check
+  again, then run the suite. When the fix needs the owner (hardware, their machine, an account),
+  stop for an owner step (`templates/owner-action.md`) with reason `environment` instead.
+- A scenario failure whose evidence shows an environment fault (device not responding, a process
+  killed for memory, a container, port, device or lock left over by an earlier run) is reclassified
+  the same way; write the evidence into the task file or the report before fixing the environment.
+- Environment blockers never count against a task's `attempts` or `featureFixAttempts`. The report
+  lists each one ("Environment blockers"). The same blocker again right after its fix, or a third
+  blocker in one step, stops the build with reason `environment`.
+- A fault that `env_check` did not catch becomes a follow-up task to extend the check.
+
 ## Steps
 
 Write "Current step: build <n>" to `paths.status` as each step starts, and append the matching flow
@@ -67,14 +89,16 @@ event (`events.md`: phase `build`, or `verify` for step 7).
      reporting done, the implementer checks its own diff against them and records the result
      under "Self-check" in the task file; an item it could not satisfy is written there, not hidden.
    - Implementers run the inner loop only: `actions.test_all` and the task's own scenarios through
-     `actions.test_scenarios_only`. They never run or wait for the gate suite, load or soak.
+     `actions.test_scenarios_only`, after `actions.env_check` ("Environment check"). They never run
+     or wait for the gate suite, load or soak.
    - Each task review uses superpowers:requesting-code-review for spec and quality; a `high` task
      also gets `jd:security-reviewer` on its commits. Critical/High findings are fixed within the
      task (they count against its `attempts`). The quality review also checks the diff against the
      comment rule: each forbidden comment the diff adds is a Minor finding, fixed in the task
      without counting against `attempts`.
    - On failure use superpowers:systematic-debugging and increment that task's `attempts`; check
-     the limit before every new attempt.
+     the limit before every new attempt. An environment blocker is not a failure here
+     ("Environment check").
    - When this feature creates an action named in "Delivers", run it once; if it works, set its
      `pending: false` in `project.yaml` immediately so the following steps use it. A measuring tool
      gets the short dry run in `quality.md` before its task is done.
@@ -92,11 +116,12 @@ event (`events.md`: phase `build`, or `verify` for step 7).
      `actions.test_all`, `actions.test_integration`, `actions.lint`, `actions.gen_check`, the
      matching conditional actions and the quality actions the tier calls for (`tiers.md`,
      `quality.md`). Only its `QA RESULT: PASS` counts; copy its tables into the report. `FLAKY`
-     and `NO TEST` are failures.
+     and `NO TEST` are failures. `QA RESULT: ENVIRONMENT BLOCKER` is not: fix the environment and
+     dispatch it again ("Environment check").
    - The audits from step 6 are already done; rerun them only on code changed since.
      The UI audit uses `design_system` and records "no UI surface in changes" when there is none.
      Skills in `audits.when_schema` when schema or queries changed.
-   - A failure is a counted cycle: fix, review the fix's diff (code review; plus
+   - A failure (not an environment blocker) is a counted cycle: fix, review the fix's diff (code review; plus
      `jd:security-reviewer` when the feature or the touched task is `high`), rerun the failed and
      touched scenarios with `actions.test_scenarios_only`, then dispatch `jd:qa-runner` in gate mode
      once more. Measurements that passed and whose code path the fix did not touch are kept.

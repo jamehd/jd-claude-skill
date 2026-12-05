@@ -131,7 +131,9 @@ test('wrong types throw with key', () => {
     ['actions: [a]', 'actions'],
     ['actions: { acceptance_run: "task up" }', 'actions.acceptance_run'],
     ['actions: { acceptance_up: { pending: true } }', 'actions.acceptance_up'],
-    ['actions: { acceptance_seed: { run: 3 } }', 'actions.acceptance_seed']
+    ['actions: { acceptance_seed: { run: 3 } }', 'actions.acceptance_seed'],
+    ['actions: { env_check: "task env:check" }', 'actions.env_check'],
+    ['actions: { env_check: { run: "" } }', 'actions.env_check']
   ]
   for (const [yaml, key] of cases) {
     assert.throws(() => loadProjectConfig(makeRepo(yaml)), (e) => {

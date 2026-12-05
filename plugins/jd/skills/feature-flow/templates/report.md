@@ -19,6 +19,7 @@
 | Unit / integration | pass |
 | Lint, generation check | pass |
 | Quality budgets | <n>/<n> within budget |
+| Environment blockers | <none / n: what failed (env_check or reclassified scenario), evidence, how it was fixed> |
 
 ## Quality budgets
 

@@ -38,6 +38,7 @@ const HEAVY_MEASUREMENTS = ['build', 'release']
 export const SCENARIO_SUITES = ['gate', 'nightly', 'owner']
 
 const ACCEPTANCE_ACTIONS = ['acceptance_up', 'acceptance_seed', 'acceptance_run']
+const OPTIONAL_ACTIONS = [...ACCEPTANCE_ACTIONS, 'env_check']
 const DEV_ACTIONS = ['dev_up', 'dev_seed', 'dev_run']
 
 const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
@@ -93,7 +94,7 @@ export function loadProjectConfig(repoRoot) {
   if (config.actions !== undefined && !isPlainObject(config.actions)) {
     throw new ProjectConfigError(`${file}: "actions" must be a mapping`, { file, key: 'actions' })
   }
-  for (const name of ACCEPTANCE_ACTIONS) {
+  for (const name of OPTIONAL_ACTIONS) {
     const action = config.actions?.[name]
     if (action === undefined) continue
     if (!isPlainObject(action) || typeof action.run !== 'string' || !action.run) {
