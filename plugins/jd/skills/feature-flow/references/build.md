@@ -128,6 +128,8 @@ event (`events.md`: phase `build`, or `verify` for step 7).
      (`impact.always_full`), run `actions.test_scenarios` instead. A failure there is fixed in the
      task and counts against its `attempts`, like any other. Record the IDs and results under
      "Self-check"; scenarios it lists as without `Modules` are noted there, not run.
+   - Every scenario-suite run (own, impacted, fix reruns) appends a `run` flow event with its kind,
+     selection, start, result and counts (`events.md`, "Test run events").
    - Each task review uses superpowers:requesting-code-review for spec and quality; a `high` task
      also gets `jd:security-reviewer` on its commits. Critical/High findings are fixed within the
      task (they count against its `attempts`). The quality review also checks the diff against the
@@ -180,8 +182,8 @@ event (`events.md`: phase `build`, or `verify` for step 7).
 10. Report: `report.md` is **created once** from the template on the first build; later builds
     update it in place and keep `Rework round` and the rework history. Fill "Time and cost" with
     `node <plugin>/tools/usage-report/usage.mjs --repo <repository root> --since <first commit of the branch>`
-    (`<plugin>` is two folders above this skill), and the gate suite duration against
-    `quality.gate_suite_minutes`. Fill the `Plugin version` row from `pluginVersion`. Write "How to
+    (`<plugin>` is two folders above this skill), including its "Test runs" and "Resource waits"
+    tables from the flow events, and the gate suite duration against `quality.gate_suite_minutes`. Fill the `Plugin version` row from `pluginVersion`. Write "How to
     start the environment" with the actions step 9 used and the try-it guide for
     `acceptance.environment`, `owner` scenarios first, including the scenarios one owner account
     cannot cover there.

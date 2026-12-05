@@ -35,6 +35,26 @@ test('lock events need resource and who, not feature or phase', () => {
   assert.equal(withFeature.held_ms, 20);
 });
 
+test('run events carry kind, selection, start, end, result and counts', () => {
+  assert.throws(() => parseArgs(['--event', 'run', '--kind', 'gate', '--result', 'pass']), /--start is required/);
+  assert.throws(() => parseArgs(['--event', 'run', '--kind', 'smoke', '--start', '2026-12-01T10:00:00Z', '--result', 'pass']), /--kind must be/);
+  assert.throws(() => parseArgs(['--event', 'run', '--kind', 'gate', '--start', 'noon', '--result', 'pass']), /ISO date/);
+  assert.throws(() => parseArgs(['--event', 'run', '--kind', 'gate', '--start', '2026-12-01T10:00:00Z', '--result', 'green']), /--result must be/);
+  const o = parseArgs(['--event', 'run', '--kind', 'impact', '--selection', 'A-S1,B-S2', '--start', '2026-12-01T10:00:00+07:00',
+    '--result', 'fail', '--passed', '1', '--failed', '1', '--skipped', '0', '--feature', 'F-1', '--step', 'T-003']);
+  const ev = buildEvent(o, new Date('2026-12-01T03:20:00Z'));
+  assert.equal(ev.event, 'run');
+  assert.equal(ev.kind, 'impact');
+  assert.equal(ev.selection, 'A-S1,B-S2');
+  assert.equal(Date.parse(ev.end) - Date.parse(ev.start), 20 * 60e3);
+  assert.deepEqual([ev.passed, ev.failed, ev.skipped], [1, 1, 0]);
+  assert.equal(ev.phase, undefined);
+  const nightly = buildEvent(parseArgs(['--event', 'run', '--kind', 'nightly', '--start', '2026-12-01T01:00:00Z',
+    '--end', '2026-12-01T02:00:00Z', '--result', 'env-blocker']));
+  assert.equal(nightly.feature, undefined);
+  assert.equal(nightly.end, '2026-12-01T02:00:00Z');
+});
+
 test('buildEvent omits empty optional fields', () => {
   const ev = buildEvent({ feature: 'F-1', phase: 'build', event: 'start' }, new Date(0));
   assert.deepEqual(Object.keys(ev), ['ts', 'feature', 'phase', 'event']);

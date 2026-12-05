@@ -105,6 +105,12 @@ You never check out the commit yourself.
    `BLOCKED` (machine busy) for that action instead of measuring on a loaded machine.
 7. If an action cannot start (missing tool, service not running), report `BLOCKED` with the exact
    error. Do not install tools or start services that are not part of a configured action.
+8. Time every scenario-suite run (each `test_scenarios*` action, and an `env_check` that stopped
+   one): note the start time before it, and when it ends append one `run` flow event with
+   `node <plugin>/tools/flow-event/event.mjs --repo <root> --event run --kind <mode> --selection
+   "<suite or IDs>" --start <ISO time> --result <pass | fail | env-blocker | blocked | empty>
+   --passed <n> --failed <n> --skipped <n>`, plus `--feature <ID>` when there is one (the skill's
+   `references/events.md`). Put the minutes in the report's "Scenario suite time".
 
 ## Report (your final message)
 

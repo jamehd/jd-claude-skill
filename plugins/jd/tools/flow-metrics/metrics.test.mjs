@@ -86,6 +86,20 @@ test('renders both tables', () => {
   const md = renderMarkdown({ rows, summary: summarize(rows) });
   assert.match(md, /\| FND-9 \|/);
   assert.match(md, /\| 0\.39\.0 \|/);
+  assert.match(md, /## Test runs/);
+  assert.match(md, /No run events/);
+});
+
+test('renders test runs and resource waits per feature from flow events', () => {
+  const events = [
+    { ts: '2026-01-01T10:00:00Z', feature: 'FND-9', event: 'run', kind: 'gate', selection: 'gate suite', start: '2026-01-01T09:00:00Z', end: '2026-01-01T10:00:00Z', result: 'fail' },
+    { ts: '2026-01-01T08:00:00Z', feature: 'FND-9', event: 'lock-acquire', resource: 'emulator', who: 'T-1', wait_ms: 360000 }
+  ];
+  const md = renderMarkdown({ rows: [], summary: [], events });
+  assert.match(md, /## Test runs/);
+  assert.match(md, /\| FND-9 \| 1 \| 1 \| 60\.0 min \| 60\.0 min \(gate: gate suite\) \|/);
+  assert.match(md, /## Resource waits/);
+  assert.match(md, /\| FND-9 \| 1 \| 6\.0 min \|/);
 });
 
 gitTest('does not match a longer id in post-merge fixes', () => {

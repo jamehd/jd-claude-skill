@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Summarises wall time and token use of Claude Code sessions for one repository and time window,
-// from the transcripts under ~/.claude/projects/<encoded repo path>/ (subagents included).
+// from the transcripts under ~/.claude/projects/<encoded repo path>/ (subagents included), plus test runs and
+// resource waits from <paths.data>/flow-events.jsonl.
 // Usage: node usage.mjs [--repo <path>] [--since <ISO time | git rev>] [--until <ISO time | git rev>]
 //                       [--projects-dir <path>] [--format md|json]
 import { readdirSync, readFileSync, existsSync, statSync } from 'node:fs';
@@ -8,6 +9,9 @@ import { join, resolve } from 'node:path';
 import { homedir } from 'node:os';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { loadProjectConfig } from '../../shared/project-config.mjs';
+import { eventsFile } from '../flow-event/event.mjs';
+import { eventsIn, readEvents, renderRunTables, summarizeRuns, summarizeWaits } from '../flow-event/summary.mjs';
 
 const STEPS = [
   ['Reviews and audits', /review|audit/i],
@@ -96,13 +100,21 @@ export function collect(o) {
       rows.push({ ...r, description: description ?? 'Coordinator (main session)', agentType, step: stepOf(description) });
     }
   }
-  return { since, until, rows };
+  return { since, until, rows, ...flowTotals(o.repo, since, until) };
+}
+
+export function flowTotals(repo, since, until) {
+  let events = [];
+  try {
+    events = eventsIn(readEvents(eventsFile(repo, loadProjectConfig(repo).config)), since, until);
+  } catch { /* no readable project config: no flow events */ }
+  return { runs: summarizeRuns(events), waits: summarizeWaits(events) };
 }
 
 const M = (n) => (n / 1e6).toFixed(1) + 'M';
 const H = (ms) => (ms / 3.6e6).toFixed(1) + ' h';
 
-export function render({ since, rows }) {
+export function render({ since, rows, runs, waits }) {
   const steps = new Map();
   for (const r of rows) {
     const s = steps.get(r.step) ?? { agents: 0, ms: 0, cacheRead: 0, fresh: 0, output: 0, calls: 0 };
@@ -129,6 +141,7 @@ export function render({ since, rows }) {
     const ctx = (r.cacheRead + r.cacheWrite + r.input) / r.calls;
     out.push(`| ${r.description} | ${r.step} | ${H(r.last - r.first)} | ${r.calls} | ${(ctx / 1e3).toFixed(0)}k | ${M(r.output)} |`);
   }
+  if (runs && waits) out.push('', renderRunTables(runs, waits));
   return out.join('\n');
 }
 

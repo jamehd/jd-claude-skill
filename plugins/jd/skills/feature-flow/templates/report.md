@@ -44,6 +44,18 @@ From `tools/usage-report` for this branch.
 | Verification and fixes | | | | |
 | Total | | | | |
 
+Test runs (`run` flow events, from `tools/usage-report`):
+
+| Feature | Runs | Not passed | Total | Longest |
+|---|---|---|---|---|
+| <ID> | | | | <minutes (kind: selection)> |
+
+Resource waits (lock flow events, from `tools/usage-report`):
+
+| Resource | Acquires and timeouts | Timeouts | Total wait | Longest wait |
+|---|---|---|---|---|
+| <resource> | | | | |
+
 Gate suite slowest scenarios: <ID: minutes, …>.
 
 ## Audits

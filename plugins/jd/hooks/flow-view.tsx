@@ -260,7 +260,7 @@ const rowFor = (ev: FlowEvent, current: RowKey | undefined): RowKey | undefined 
   return current
 }
 
-const isSideEvent = (ev: FlowEvent) => (ev.event ?? '').startsWith('lock-')
+const isSideEvent = (ev: FlowEvent) => ev.event === 'run' || (ev.event ?? '').startsWith('lock-')
 
 const roadmap = (events: FlowEvent[], now: number): Roadmap => {
   const rows = Object.fromEntries(
@@ -573,7 +573,7 @@ export const register: Register = on => {
           when: stamp(ev.ts),
           mark: EVENT_MARK[ev.event ?? ''] ?? ['•', 'white'],
           what: isSideEvent(ev)
-            ? [ev.event, ev.resource, ev.who].filter(Boolean).join(' · ')
+            ? [ev.event, ev.kind, ev.result, ev.resource, ev.who].filter(Boolean).join(' · ')
             : [ev.phase, ev.step].filter(Boolean).join(' · '),
           note: ev.note,
         }))

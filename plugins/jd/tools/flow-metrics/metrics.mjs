@@ -8,6 +8,8 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { parseFeature } from './parse.mjs';
 import { collect } from '../usage-report/usage.mjs';
+import { eventsFile } from '../flow-event/event.mjs';
+import { readEvents, renderRunTables, summarizeRuns, summarizeWaits } from '../flow-event/summary.mjs';
 import { loadProjectConfig, resolveMainBranch } from '../../shared/project-config.mjs';
 
 function git(repo, args) {
@@ -108,7 +110,7 @@ export function windowEnd(doneAt, lastCommitAt) {
   return doneAt ?? lastCommitAt ?? null;
 }
 
-export function renderMarkdown({ rows, summary }) {
+export function renderMarkdown({ rows, summary, events = [] }) {
   const out = ['## Per feature', '',
     '| Feature | Title | Status | Plugin | Tier | Hours to acceptance | Hours to done | Brief revisions | Reworks | Stops | Fix attempts | Post-merge fixes | Tokens in | Tokens cache read | Tokens out |',
     '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|'];
@@ -127,6 +129,7 @@ export function renderMarkdown({ rows, summary }) {
   for (const s of summary) {
     out.push(`| ${s.pluginVersion} | ${REASON_SLUGS.map((slug) => s.reasons?.[slug] ?? 0).join(' | ')} |`);
   }
+  out.push('', renderRunTables(summarizeRuns(events), summarizeWaits(events), (title) => `## ${title}`));
   return out.join('\n') + '\n';
 }
 
@@ -208,8 +211,11 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     const summary = summarize(rows);
     const dir = resolve(o.out ?? join(o.repo, config.paths.data, 'metrics'));
     mkdirSync(dir, { recursive: true });
-    const md = renderMarkdown({ rows, summary });
-    writeFileSync(join(dir, 'metrics.json'), JSON.stringify({ rows, summary }, null, 2));
+    const events = readEvents(eventsFile(o.repo, config));
+    const md = renderMarkdown({ rows, summary, events });
+    const runs = summarizeRuns(events);
+    const waits = summarizeWaits(events);
+    writeFileSync(join(dir, 'metrics.json'), JSON.stringify({ rows, summary, runs, waits }, null, 2));
     writeFileSync(join(dir, 'metrics.md'), md);
     console.log(md);
     console.log(`Wrote ${dir}`);

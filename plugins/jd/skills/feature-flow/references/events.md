@@ -46,6 +46,26 @@ Write an event at each of these points, in the same step that updates the status
 - Gate A and Gate B: `wait` when the reply asks the owner, `resume` when the explicit answer
   arrives.
 
+## Test run events
+
+Every scenario-suite run appends one `run` event when it ends, so run time comes from data:
+implementers for their own and impacted scenarios, fix-cycle reruns, and `jd:qa-runner` in every
+mode. Note the start time before the run (`date -Iseconds`, or `Get-Date -Format o` in PowerShell):
+
+```bash
+node <plugin>/tools/flow-event/event.mjs --repo <repository root> --event run \
+  --kind <own | impact | targeted | gate | nightly | release> --selection "<IDs or suite>" \
+  --start <ISO time> [--end <ISO time, default now>] \
+  --result <pass | fail | env-blocker | blocked | empty> --passed <n> --failed <n> --skipped <n> \
+  [--feature <ID>] [--step <task ID or "build 7">]
+```
+
+`--feature` is left out only for nightly and release runs. `env-blocker` records a run stopped by
+`env_check` or reclassified as an environment fault (`build.md`, "Environment check"). Like the
+lock events, `run` events stay out of the pane's roadmap. `tools/usage-report` and
+`tools/flow-metrics` sum them into "Test runs" (count, total and longest duration, per feature)
+and the lock events into "Resource waits" (total wait per resource and per feature).
+
 ## Resource lock events
 
 `tools/resource-lock` appends these itself (never by hand). They carry `resource` and `who`, plus

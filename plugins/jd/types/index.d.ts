@@ -9,6 +9,14 @@ export type FlowEvent = {
   who?: string
   wait_ms?: number
   held_ms?: number
+  kind?: string
+  selection?: string
+  start?: string
+  end?: string
+  result?: string
+  passed?: number
+  failed?: number
+  skipped?: number
 }
 
 export type FlowFeature = {
