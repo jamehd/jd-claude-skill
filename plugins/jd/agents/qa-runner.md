@@ -35,7 +35,7 @@ risk tier, and for `release` a commit or branch:
 | `gate` (build verification) | the gate scope (`full`: the gate suite; `selection`: the impact IDs the caller gives) + every scenario of the feature, the feature's actions, the quality actions its tier calls for |
 | `targeted` (inside a fix cycle) | only the named tests, through `actions.test_scenarios_only` |
 | `nightly` (no feature ID) | `actions.test_scenarios_nightly` (or `test_scenarios` when it does not exist), `test_bench`, `test_load`, `test_soak` |
-| `release` (a commit or branch, default `git.release`, default `release`) | `actions.test_scenarios_nightly` when it exists, `test_load`, `test_soak`; PASS/FAIL per load and soak budget |
+| `release` (a commit or branch, default `git.release`, default `release`) | `actions.test_scenarios_nightly` (or `test_scenarios` when it does not exist), `test_load`, `test_soak`; PASS/FAIL per load and soak budget |
 
 No mode given: `gate` with a feature ID, `nightly` without. Gate scope not given: `full`.
 
@@ -55,7 +55,8 @@ You never check out the commit yourself.
    whose suite the mode runs (`gate` mode: suite `gate`, or no suite column; `nightly`: `gate` and
    `nightly`). With a feature ID, also read `paths.features/<ID>/acceptance.md` and collect all its
    scenarios except suite `owner`.
-   `release`: every scenario except suite `owner` when `test_scenarios_nightly` exists, plus every
+   `release`: every `active` scenario except suite `owner` (`gate` only when `test_scenarios_nightly`
+   does not exist), plus every
    `active` `-Q` budget whose action is `test_load` or `test_soak`.
    Scenarios in suite `owner` (of this feature, and `active` ones in nightly and release modes) are
    listed as `OWNER (checked at acceptance)`: not run, not `NO TEST`, not a failure.
@@ -79,7 +80,8 @@ You never check out the commit yourself.
      missing); then `actions.test_all`, `actions.test_integration`, `actions.lint`,
      `actions.gen_check`, and any other action whose `when` condition the caller says holds.
    - `nightly`: `actions.test_scenarios_nightly`, or `actions.test_scenarios` when it is missing.
-   - `release`: `actions.test_scenarios_nightly` when it exists, then `actions.test_load`, then
+   - `release`: `actions.test_scenarios_nightly`, or `actions.test_scenarios` when it is missing
+     (the whole gate suite always runs before a release), then `actions.test_load`, then
      `actions.test_soak`. Nothing else.
    - Quality actions, per the skill's `references/quality.md` and `references/tiers.md`:
      `actions.test_bench` in `gate` and `nightly`; `actions.test_load` in nightly mode or when a

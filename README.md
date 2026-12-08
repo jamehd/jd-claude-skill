@@ -44,6 +44,10 @@ A growing library of personal engineering skills that work across projects: proj
 
 Agents ship in `plugins/jd/agents/` as subagent types `jd:<name>` and are available to any session that has the plugin installed.
 
+## Upgrading to 0.45.1
+
+No configuration change. `quality.gate_selection: impact` now means the whole gate suite runs only for a release: `/jd:accept` no longer starts a background full run after the merge (that remains for `auto` without a nightly run). `jd:qa-runner` release mode runs `test_scenarios` when `test_scenarios_nightly` does not exist, so projects with a single suite get the whole gate suite checked before every release.
+
 ## Upgrading to 0.45.0
 
 Changes from the usage data of a month-long project (8 features, 72 tasks, 249 transcripts). All new keys are optional; without them a project behaves as in 0.44.1, except where noted.

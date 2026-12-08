@@ -62,7 +62,7 @@ hold on that exact commit, or on an earlier commit with no product code changed 
   - The full `test_soak` passed for every feature merged since the last release that has a
     `test_soak` budget.
 - `heavy_measurements: release`: `jd:qa-runner` in `release` mode passed on the commit of
-  `git.release`: `test_scenarios_nightly` when it exists, `test_load` and the full `test_soak`,
+  `git.release`: `test_scenarios_nightly` (or `test_scenarios` when it does not exist), `test_load` and the full `test_soak`,
   every `test_load` and `test_soak` budget of the accepted features within its limit. No nightly
   load or soak is required.
 - No open release-blocking task (below), no feature `stopped` on a soak, nightly or release-run
@@ -123,16 +123,17 @@ What build step 7 runs as "the gate suite" (`quality.gate_selection`, default `a
 | Setting | Step 7 runs |
 |---|---|
 | `full` | every `active` `gate` scenario |
-| `impact` | the **selection**: every scenario of this feature, plus the scenarios `tools/impact` selects for the whole branch (`--base $(git merge-base <git.main> HEAD)`) |
+| `impact` | always the **selection**: every scenario of this feature, plus the scenarios `tools/impact` selects for the whole branch (`--base $(git merge-base <git.main> HEAD)`); the whole gate suite runs only in release mode |
 | `auto` | `full` while the last recorded full gate run (the newest `run` flow event with kind `gate` whose selection starts with `gate suite`) took no longer than `quality.gate_suite_minutes`; the selection once it took longer. With `gate_suite_minutes: 0` (no budget) always `full` |
 
 - When `tools/impact` reports the whole gate suite (`impact.always_full`), the selection is the
   whole gate suite.
 - With the selection, the whole gate suite still runs, without blocking the merge: in `jd:qa-runner`
-  `nightly` mode on `git.main`, and in `release` mode before a release. A failure there is a
-  release-blocking fix task (`## Release gate`). Without a nightly schedule, `/jd:accept` dispatches
-  one full gate run on `git.main` right after the merge, in the background, and the status file
-  lists its result under "Release readiness".
+  `release` mode before every release (always), and in `nightly` mode on `git.main` when the
+  project runs one. A failure there is a release-blocking fix task (`## Release gate`).
+- `auto` without a nightly schedule: `/jd:accept` also dispatches one full gate run on `git.main`
+  right after the merge, in the background, and the status file lists its result under "Release
+  readiness". `impact` never does: the whole gate suite runs only for a release.
 - The report names the setting used and why ("auto: last full run 68 min > 30 min budget").
 
 ## Order: reviews before long runs
