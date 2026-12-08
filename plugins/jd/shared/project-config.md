@@ -38,10 +38,11 @@ Required by: `feature-flow`, `plan-batch`, board. Everything else runs on defaul
 | `language.owner` | none (asked at setup) | all replies, board text |
 | `language.docs` | `en` | docs, rescan output |
 | `models.large_task` / `models.small_task` | `opus` / `sonnet` | auto, feature-flow |
-| `limits.fix_attempts` / `rework_rounds` / `features_active` | `3` / `2` / `1` | feature-flow |
+| `limits.fix_attempts` / `review_rounds` / `rework_rounds` / `features_active` | `3` / `3` / `2` / `1` | feature-flow |
 | `limits.feature_new_scenarios` / `feature_tasks` / `features_waiting` | `8` / `6` / `2` | feature-flow (read by the skill, not the shared lib) |
 | `quality.heavy_measurements` | `build` (load and soak in builds and nightly) or `release` (only in `jd:qa-runner` release mode); other values throw | feature-flow, qa-runner |
-| `quality.gate_suite_minutes` / `long_soak_gate` | `15` / `release` (all tiers) | feature-flow (read by the skill) |
+| `quality.gate_suite_minutes` / `long_soak_gate` | `15` (`0` means no budget) / `release` (all tiers) | feature-flow (read by the skill) |
+| `quality.gate_selection` | `auto`: the build's verification runs the whole gate suite while its last run fit `gate_suite_minutes`, otherwise the feature's scenarios plus the branch's impacted ones (the whole gate suite then runs nightly and at release); `full` always the whole gate suite; `impact` always the selection. Other values throw | feature-flow, qa-runner |
 | `quality.soak_short_hours` / `soak_check_minutes` | `2` / `60` | feature-flow (read by the skill) |
 | `quality.headroom_pct` / `timing_retry_pct` | `80` / `10` | feature-flow, qa-runner (read by the skill) |
 | `risk.high_paths` / `risk.high_topics` | `[]` / money, authentication, personal data, uploads, writes to shared or legacy data | feature-flow (read by the skill) |

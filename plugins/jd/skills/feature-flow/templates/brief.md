@@ -35,6 +35,20 @@ Approved by owner: —
 |---|---|---|
 | <ID> | <what both touch> | <ID>-S<n> |
 
+## Existing systems and design options
+
+Systems already in use that this feature reads from, writes to, runs beside or changes; "none" when
+there are none.
+
+| System | How this feature touches it |
+|---|---|
+| <e.g. legacy PHP service and its MySQL database> | <reads table X / receives events / changes nothing> |
+
+| Option | Change in the existing system | Added load | If the new system is down | Rollback | Recommended |
+|---|---|---|---|---|---|
+| A <e.g. new system reads the legacy table> | <none> | <polls every 5 s, one indexed range read> | <legacy keeps working; feature pauses> | <switch off> | yes |
+| B <e.g. legacy pushes events to the new system> | <new call in service Y> | | | | |
+
 ## Owner steps
 
 What only the owner can provide, requested now so the build does not wait.

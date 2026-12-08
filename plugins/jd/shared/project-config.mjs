@@ -26,8 +26,8 @@ const DEFAULTS = {
   },
   e2e: { host: '', note: '', contracts: [] },
   audits: { always: ['jd:error-audit'], when_ui: ['jd:ui-design-audit'], when_schema: ['jd:db-audit'] },
-  limits: { fix_attempts: 3, rework_rounds: 2, features_active: 1 },
-  quality: { heavy_measurements: 'build' },
+  limits: { fix_attempts: 3, review_rounds: 3, rework_rounds: 2, features_active: 1 },
+  quality: { heavy_measurements: 'build', gate_selection: 'auto' },
   resources: [],
   impact: { shared_paths: [], always_full: [] },
   models: { large_task: 'opus', small_task: 'sonnet' },
@@ -36,6 +36,7 @@ const DEFAULTS = {
 }
 
 const HEAVY_MEASUREMENTS = ['build', 'release']
+const GATE_SELECTIONS = ['auto', 'full', 'impact']
 
 export const SCENARIO_SUITES = ['gate', 'nightly', 'owner']
 
@@ -93,6 +94,12 @@ export function loadProjectConfig(repoRoot) {
     throw new ProjectConfigError(`${file}: "quality.heavy_measurements" must be one of ${HEAVY_MEASUREMENTS.join(', ')}`, {
       file,
       key: 'quality.heavy_measurements'
+    })
+  }
+  if (!GATE_SELECTIONS.includes(config.quality.gate_selection)) {
+    throw new ProjectConfigError(`${file}: "quality.gate_selection" must be one of ${GATE_SELECTIONS.join(', ')}`, {
+      file,
+      key: 'quality.gate_selection'
     })
   }
   if (config.actions !== undefined && !isPlainObject(config.actions)) {

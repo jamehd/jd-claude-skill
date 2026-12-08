@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseFrontmatter, parseTable, parseFeature } from './parse.mjs';
+import { parseFrontmatter, parseTable, parseFeature, parseReportUsage, parseTokens } from './parse.mjs';
 
 const feature039 = `---
 id: FND-3
@@ -78,4 +78,42 @@ test('skips empty placeholder rows only', () => {
 test('parseFrontmatter strips quotes and parseTable returns [] when absent', () => {
   assert.equal(parseFrontmatter('---\ntitle: "A: b"\n---\n').title, 'A: b');
   assert.deepEqual(parseTable('nothing', 'Stops'), []);
+});
+
+const timeAndCost = (rows) => `## Time and cost
+
+From \`tools/usage-report\`.
+
+| Step | Wall time | Agent time | Tokens in (cache read) | Tokens out |
+|---|---|---|---|---|
+${rows}
+`;
+
+test('reads report usage from a plain Total row', () => {
+  const report = timeAndCost('| Plan and implement | | 19.1 h | 472.8M | 1.6M |\n| Total | 120.4 h | 163.0 h | 854.6M | 3.0M |');
+  assert.deepEqual(parseReportUsage(report), { tokensIn: null, tokensCacheRead: 854.6e6, tokensOut: 3.0e6 });
+});
+
+test('reads fresh input tokens from the (+N fresh) note', () => {
+  const report = timeAndCost('| Plan and implement (coordinator) | 16.6 h (whole window) | 16.5 h | 59.7M | 0.1M |\n| Total | 16.6 h | 20.9 h | 62.2M (+1.4M fresh) | 0.1M |');
+  assert.deepEqual(parseReportUsage(report), { tokensIn: 1.4e6, tokensCacheRead: 62.2e6, tokensOut: 0.1e6 });
+});
+
+test('reads a Total row with whole-hour wall time', () => {
+  const report = timeAndCost('| Total | 36 h | 33.3 h | 154.4M | 0.5M |');
+  assert.deepEqual(parseReportUsage(report), { tokensIn: null, tokensCacheRead: 154.4e6, tokensOut: 0.5e6 });
+});
+
+test('parseFeature carries report usage; no table gives null', () => {
+  const report = timeAndCost('| Total | 13.0 h | 27.3 h | 434.9M (+8.8M fresh) | 1.6M |');
+  assert.deepEqual(parseFeature({ feature: '---\nid: OP-02\n---\n', report }).usage, { tokensIn: 8.8e6, tokensCacheRead: 434.9e6, tokensOut: 1.6e6 });
+  assert.equal(parseFeature({ feature: '---\nid: X\n---\n', report: '# Report\n' }).usage, null);
+  assert.equal(parseReportUsage(timeAndCost('| Plan | | 1 h | 2M | 0.1M |')), null);
+});
+
+test('parseTokens handles k, M, B and plain numbers', () => {
+  assert.equal(parseTokens('12.5k'), 12500);
+  assert.equal(parseTokens('1.2B'), 1.2e9);
+  assert.equal(parseTokens('1,234'), 1234);
+  assert.equal(parseTokens(''), null);
 });

@@ -17,6 +17,9 @@ like any other scenario once accepted.
 
 ## Try it yourself
 
+Written in `language.owner`, for someone who did not follow the build: the exact command and the
+window to paste it in, the labels the screen shows, what should appear and within how long.
+
 Where: <acceptance.environment>, with your own accounts there. Start it: <acceptance_* actions, or dev_* when none>.
 `owner` scenarios first: they need this environment's real data and are checked only by you.
 

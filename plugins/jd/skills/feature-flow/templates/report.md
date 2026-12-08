@@ -14,7 +14,7 @@
 | Suite | Result |
 |---|---|
 | This feature's scenarios | <n>/<n> pass |
-| Gate regression (active `gate` scenarios) | <n>/<n> pass, <minutes> min (target `quality.gate_suite_minutes`) |
+| Gate regression | <full / selection> (`quality.gate_selection`: <reason>): <n>/<n> pass, <minutes> min (target `quality.gate_suite_minutes`) |
 | Last nightly regression on `git.main` | <date>: <n>/<n> pass |
 | Unit / integration | pass |
 | Lint, generation check | pass |
@@ -58,13 +58,18 @@ Resource waits (lock flow events, from `tools/usage-report`):
 
 Gate suite slowest scenarios: <ID: minutes, …>.
 
+Gate suite growth: <n> active `gate` scenarios (<+n> from this feature); last full run <minutes>
+min on <date>; about <minutes> min more per feature at the current rate.
+
 ## Audits
+
+One row per skill in `audits.always` and each triggered `audits.when_*` skill; leave out a skill
+the project does not configure.
 
 | Audit | Critical | High | Medium | Low | Notes |
 |---|---|---|---|---|---|
 | error audit | 0 | 0 | <n> | <n> | |
 | UI audit | 0 | 0 | <n> | <n> | <or "no UI surface in changes"> |
-| DB audit | | | | | <or "not triggered"> |
 
 Open Medium/Low findings become follow-up rows on the board.
 
@@ -74,14 +79,21 @@ Open Medium/Low findings become follow-up rows on the board.
 
 ## How to start the environment
 
+Written in `language.owner` (the rest of the report is in `language.docs`).
+
 Acceptance environment: <acceptance.environment>.
 
-1. <actions.acceptance_up / acceptance_seed / acceptance_run when set, otherwise dev_up / dev_seed / dev_run>
+1. <which window or terminal, the exact command to paste (actions.acceptance_* when set, otherwise dev_*), what it prints when ready, how long it takes>
 
 ## Try-it guide
 
-Copied from [acceptance.md](acceptance.md), one block per scenario, `owner` scenarios first, for
-the owner's own accounts in the acceptance environment.
+Written in `language.owner`, from [acceptance.md](acceptance.md), `owner` scenarios first, for the
+owner's own accounts in the acceptance environment. Each row is one thing to do and one thing to
+see; use the labels the screen shows.
+
+| # | Scenario | Do | Expect (and within how long) | If not |
+|---|---|---|---|---|
+| 1 | <ID>-S<n> | <tap / click / paste, step by step> | <what appears> | <what to send back: screenshot, the line printed> |
 
 Not coverable there with one owner account (covered by the automated suite instead): <scenario IDs and why / none>.
 

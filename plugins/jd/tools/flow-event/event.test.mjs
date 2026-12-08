@@ -1,11 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildEvent, localIso, parseArgs } from './event.mjs';
+import { buildEvent, localIso, parseArgs, runWrapped, exitCodeOf } from './event.mjs';
 
 const CLI = fileURLToPath(new URL('./event.mjs', import.meta.url));
 
@@ -80,4 +80,53 @@ test('the CLI defaults to project-board/data without project.yaml', () => {
   execFileSync(process.execPath, [CLI, '--repo', repo, '--feature', 'F-2', '--phase', 'done', '--event', 'done']);
   const text = readFileSync(join(repo, 'project-board', 'data', 'flow-events.jsonl'), 'utf8');
   assert.match(text, /"feature":"F-2"/);
+});
+
+test('--wrap needs a run event, a command after -- and leaves start, end and result to the wrapper', () => {
+  const run = ['--event', 'run', '--kind', 'gate'];
+  assert.throws(() => parseArgs([...run, '--wrap']), /--wrap needs a command after --/);
+  assert.throws(() => parseArgs([...run, '--wrap', '--']), /--wrap needs a command after --/);
+  assert.throws(() => parseArgs([...run, '--', 'go', 'test']), /needs --wrap/);
+  assert.throws(() => parseArgs(['--event', 'start', '--feature', 'F-1', '--phase', 'build', '--wrap', '--', 'x']), /only with --event run/);
+  assert.throws(() => parseArgs([...run, '--result', 'pass', '--wrap', '--', 'x']), /--result is measured by --wrap/);
+  assert.throws(() => parseArgs(['--event', 'run', '--wrap', '--', 'x']), /--kind is required/);
+  const o = parseArgs(['--wrap', ...run, '--feature', 'F-1', '--', 'go', 'test', '--run', 'X']);
+  assert.deepEqual(o.command, ['go', 'test', '--run', 'X']);
+  assert.equal(o.feature, 'F-1');
+});
+
+test('runWrapped records start, end, duration, exit code and result', () => {
+  const repo = mkdtempSync(join(tmpdir(), 'flow-event-'));
+  const times = [new Date('2026-12-07T10:00:00Z'), new Date('2026-12-07T11:09:42Z')];
+  const o = parseArgs(['--repo', repo, '--event', 'run', '--kind', 'gate', '--selection', 'gate suite', '--feature', 'OP-02', '--wrap', '--', 'make', 'gate']);
+  const seen = [];
+  const { ev, exitCode } = runWrapped(o, {}, { spawn: (cmd) => { seen.push(cmd); return { status: 2, signal: null }; }, now: () => times.shift() });
+  assert.deepEqual(seen, [['make', 'gate']]);
+  assert.equal(exitCode, 2);
+  assert.equal(ev.result, 'fail');
+  assert.equal(ev.exit_code, 2);
+  assert.equal(ev.duration_ms, 69.7 * 60e3);
+  assert.equal(Date.parse(ev.end) - Date.parse(ev.start), 69.7 * 60e3);
+  const [line] = readFileSync(join(repo, 'project-board', 'data', 'flow-events.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+  assert.deepEqual(line, ev);
+  const failed = runWrapped(o, {}, { spawn: () => ({ status: null, signal: null, error: new Error('spawn make ENOENT') }) });
+  assert.equal(failed.exitCode, 127);
+  assert.equal(failed.ev.result, 'env-blocker');
+  assert.match(failed.ev.note, /could not start make: spawn make ENOENT/);
+  assert.equal(exitCodeOf({ status: null, signal: 'SIGINT' }), 130);
+});
+
+test('the CLI --wrap runs the command, passes its exit code through and appends one run event', () => {
+  const repo = mkdtempSync(join(tmpdir(), 'flow-event-'));
+  const wrap = (...cmd) => spawnSync(process.execPath, [CLI, '--repo', repo, '--event', 'run', '--kind', 'targeted', '--selection', 'S7', '--feature', 'F-1', '--wrap', '--', ...cmd], { encoding: 'utf8' });
+  const ok = wrap(process.execPath, '-e', 'console.log("suite output")');
+  assert.equal(ok.status, 0);
+  assert.equal(ok.stdout.trim(), 'suite output');
+  assert.equal(wrap(process.execPath, '-e', 'process.exit(3)').status, 3);
+  assert.equal(wrap('exit 4').status, 4);
+  const lines = readFileSync(join(repo, 'project-board', 'data', 'flow-events.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+  assert.deepEqual(lines.map((l) => [l.event, l.kind, l.feature, l.result, l.exit_code]), [
+    ['run', 'targeted', 'F-1', 'pass', 0], ['run', 'targeted', 'F-1', 'fail', 3], ['run', 'targeted', 'F-1', 'fail', 4],
+  ]);
+  assert.ok(lines.every((l) => typeof l.duration_ms === 'number' && l.start && l.end));
 });

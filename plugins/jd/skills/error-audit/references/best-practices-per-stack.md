@@ -216,3 +216,66 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
 ### Sentry SDK auto-instrumentation
 
 Use `@sentry/nextjs` with `sentry.client.config.ts`, `sentry.server.config.ts`, `sentry.edge.config.ts`.
+
+---
+
+## Flutter / Dart
+
+### Install all three global handlers before `runApp`
+
+```dart
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  FlutterError.onError = (details) {
+    FlutterError.presentError(details);
+    logger.error('flutter.framework_error', details.exception, details.stack);
+  };
+  PlatformDispatcher.instance.onError = (error, stack) {
+    logger.error('platform.uncaught_error', error, stack);
+    return true;
+  };
+  ErrorWidget.builder = (details) => const FriendlyErrorWidget();
+  runApp(const App());
+}
+```
+
+With Sentry, `SentryFlutter.init((o) => ..., appRunner: () => runApp(const App()))` installs the framework and platform handlers for you. With Crashlytics, use `FirebaseCrashlytics.instance.recordFlutterFatalError` and `recordError(error, stack, fatal: true)`.
+
+### Typed failures mapped once at the data layer
+
+```dart
+sealed class AppFailure implements Exception {
+  const AppFailure();
+
+  factory AppFailure.fromDio(DioException e) => switch (e.type) {
+        DioExceptionType.connectionTimeout ||
+        DioExceptionType.receiveTimeout ||
+        DioExceptionType.connectionError => const NetworkFailure(),
+        _ => switch (e.response?.statusCode) {
+            401 => const UnauthorizedFailure(),
+            final code? when code >= 500 => ServerFailure(code),
+            _ => UnknownFailure(e),
+          },
+      };
+}
+```
+
+Map in one place: a Dio `Interceptor.onError` or the repository `on DioException catch (e, st)`. Widgets only ever see `AppFailure` and render a localized message for each subtype, never `e.toString()`.
+
+### Never drop a Future or a stream error
+
+- Prefer `async`/`await` inside `try`/`catch`; when `.then` is unavoidable, chain `.catchError` or pass `onError:`
+- `unawaited(future)` still needs `.catchError(...)`
+- `stream.listen(onData, onError: ...)`, and handle `snapshot.hasError` in every `StreamBuilder` / `FutureBuilder`
+- Enable lints: `unawaited_futures`, `discarded_futures`, `empty_catches`, `avoid_print`
+
+### Logger, not `print`
+
+Route `error` level to the crash reporter and keep the stack trace:
+
+```dart
+} on PaymentFailure catch (e, st) {
+  logger.error('payment.charge_failed', e, st);
+  rethrow;
+}
+```

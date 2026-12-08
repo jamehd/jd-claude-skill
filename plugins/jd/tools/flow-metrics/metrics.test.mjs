@@ -5,7 +5,7 @@ import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { encodeProjectDir } from '../usage-report/usage.mjs';
-import { statusDates, postMergeFixes, findBranch, mentionsId, parseApprovedAt, summarize, renderMarkdown, countReasons, usageTotals, windowEnd, featureUsage } from './metrics.mjs';
+import { statusDates, postMergeFixes, findBranch, mentionsId, parseApprovedAt, summarize, renderMarkdown, countReasons, usageTotals, windowEnd, featureUsage, buildRows } from './metrics.mjs';
 
 let hasGit = true;
 try { execFileSync('git', ['--version'], { stdio: 'ignore' }); } catch { hasGit = false; }
@@ -180,4 +180,14 @@ gitTest('featureUsage ends the window at doneAt and splits fresh input from cach
   assert.deepEqual(featureUsage(repo, 'main', 'FND-7', projectsDir, '2026-01-03T13:00:00Z'), { tokensIn: 18, tokensCacheRead: 150, tokensOut: 10 });
   const open = featureUsage(repo, 'main', 'FND-7', projectsDir, null);
   assert.equal(open.tokensIn, 2018);
+});
+
+gitTest('a merged feature whose branch is gone takes tokens from the report Total row', () => {
+  const repo = newRepo();
+  commit(repo, 'features/OP-05/feature.md', '---\nid: OP-05\nstatus: done\napprovedAt: 2026-01-01\n---\n', 'done', '2026-01-02T00:00:00+00:00');
+  commit(repo, 'features/OP-05/report.md', '## Time and cost\n\n| Step | Wall time | Agent time | Tokens in (cache read) | Tokens out |\n|---|---|---|---|---|\n| Total | 36 h | 33.3 h | 154.4M | 0.5M |\n', 'report', '2026-01-02T00:00:00+00:00');
+  const projectsDir = mkdtempSync(join(tmpdir(), 'flow-metrics-proj-'));
+  const [row] = buildRows(repo, { paths: { features: 'features' }, git: { main: 'main' } }, projectsDir);
+  assert.deepEqual(row.usage, { tokensIn: null, tokensCacheRead: 154.4e6, tokensOut: 0.5e6 });
+  assert.match(renderMarkdown({ rows: [{ ...row, briefRevisions: [], reworks: [], stops: [] }], summary: [] }), /\|  \| 154\.4M \| 0\.5M \|/);
 });

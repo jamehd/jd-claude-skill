@@ -116,6 +116,8 @@ Match the subagent's model to the task size when dispatching in step 5:
 
 When a task sits on the line, size up: more files, more unknowns, or higher blast radius means the large-task model; otherwise the small-task model. State the chosen model in the plan for each task.
 
+Pass `model` explicitly on every Agent dispatch, reviewers and auditors included (they use `models.small_task` unless the task is large): an omitted model inherits this session's, usually the most expensive. Every subagent prompt also says: change files with the Edit and Write tools, never through shell heredocs, `sed -i` or scripts; wait for long commands with a background run or Monitor, never `sleep`.
+
 ## Guardrails (always on)
 
 - English for code and docs; no redundant comments; no icons or symbols.

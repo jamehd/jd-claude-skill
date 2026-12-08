@@ -9,11 +9,14 @@ epic: <feature ID>
 risk: <low / medium / high>
 attempts: 0
 attemptLimit: 3
+reviewRounds: 0
+reviewLimit: 3
 created: <YYYY-MM-DD>
 updated: <YYYY-MM-DD>
 ---
 
-Size / model: <S or M: models.small_task; L: models.large_task>
+Risk reason: <the path or topic in this task's own diff that sets `risk` (`tiers.md`)>
+Size / model: <S, M or L> / <model passed to the implementer, from `tiers.md` "Agents and cost">
 Depends on: <task IDs>
 Design refs: <docs>
 

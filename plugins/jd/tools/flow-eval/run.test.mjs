@@ -4,12 +4,13 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, readdi
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { execFileSync } from 'node:child_process';
-import { historyKey, findReusable, appendHistory, main, shQuote, wslBashArgs, buildEvalCommand, readEvalJson } from './run.mjs';
+import { historyKey, findReusable, appendHistory, main, shQuote, wslBashArgs, buildEvalCommand, readEvalJson, checkRan } from './run.mjs';
 
 const sample = JSON.parse(readFileSync(new URL('./fixtures/aggregate-result.sample.json', import.meta.url), 'utf8'));
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const tmp = (p) => mkdtempSync(join(tmpdir(), p));
 const write = (file, text) => { mkdirSync(join(file, '..'), { recursive: true }); writeFileSync(file, text); };
+const withCleanCase = (json) => { json.cases.push({ ...clone(json.cases[0]), name: 'clean' }); return json; };
 
 const base = { commit: 'c1', pluginVersion: '1.0.0', superpowersVersion: '7.0.2', casesHash: 'abc' };
 
@@ -154,7 +155,7 @@ test('argument validation', async () => {
 
 test('an old run with an errored case is recorded as partial and re-run next time', async () => {
   const w = world();
-  const errored = clone(sample);
+  const errored = withCleanCase(clone(sample));
   errored.cases[0].arms.with[0].error = 'boom';
   const mk = (calls) => ({ ...deps(w, calls), runEval: (dir) => {
     calls.push(dir);
@@ -239,7 +240,7 @@ test('a case with fewer runs than --runs is incomplete and recorded as partial',
 
 test('exits 3 when a case is incomplete and nothing is worse', async () => {
   const w = world();
-  const errored = clone(sample);
+  const errored = withCleanCase(clone(sample));
   errored.cases[0].arms.with[0].error = 'boom';
   const d = { ...deps(w, []), runEval: (dir) => JSON.parse(readFileSync(join(dir, '.claude-plugin/plugin.json'), 'utf8')).version === '1.0.0' ? clone(sample) : clone(errored) };
   assert.equal(await main(['--project', w.project, '--plugin-repo', w.repo, '--runs', '1'], d), 3);
@@ -250,4 +251,25 @@ test('stops with a login hint when claude in WSL is not logged in', async () => 
   const d = { ...deps(w, []), runEval: () => Object.assign(clone(sample), { partial: true, partialReason: 'auth_failed' }) };
   await assert.rejects(main(['--project', w.project, '--plugin-repo', w.repo, '--runs', '1'], d), /not logged in.*\/login/);
   assert.ok(!existsSync(join(w.project, 'project-board/evals/history.json')));
+});
+
+test('a run where every case errored fails loudly and records nothing', async () => {
+  const w = world();
+  const loggedOutLike = Object.assign(clone(sample), { partial: true, partialReason: 'budget_exhausted', costUsd: 0, durationSeconds: 31 });
+  loggedOutLike.cases[0].arms.with[0].error = 'exit 1: Not logged in';
+  const d = { ...deps(w, []), runEval: () => clone(loggedOutLike) };
+  await assert.rejects(main(['--project', w.project, '--plugin-repo', w.repo, '--runs', '1'], d), /ran no case to completion.*partialReason budget_exhausted.*\$0\.00.*31s.*first error: exit 1: Not logged in/);
+  assert.ok(!existsSync(join(w.project, 'project-board/evals/history.json')));
+});
+
+test('a result with no runs at all fails loudly', () => {
+  const empty = clone(sample);
+  empty.cases[0].arms.with = [];
+  assert.throws(() => checkRan(empty), /ran no case to completion.*no runs recorded/);
+});
+
+test('one finished run is enough to pass the environment check', () => {
+  const mixed = clone(sample);
+  mixed.cases[0].arms.with.push({ ...clone(sample.cases[0].arms.with[0]), error: 'boom' });
+  assert.equal(checkRan(mixed), mixed);
 });

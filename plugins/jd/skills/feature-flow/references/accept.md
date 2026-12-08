@@ -36,6 +36,10 @@ Only when the input explicitly accepts the feature.
    a `test_soak` budget and its soak gates the release, add it under "Release readiness" as
    waiting for the nightly full soak; with `heavy_measurements: release`, a feature with a
    `test_load` or `test_soak` budget is listed as waiting for the release run.
+   When step 7 of the build verified a selection rather than the whole gate suite (`tiers.md`,
+   "Gate selection") and the project has no nightly run, dispatch `jd:qa-runner` in `nightly` mode
+   on `git.main` in the background once the merge is in, and list it under "Release readiness";
+   a failure becomes a release-blocking fix task.
 7. Run `node <plugin>/tools/flow-metrics/metrics.mjs --repo <repository root>` (`<plugin>` is two folders
    above this skill); it writes `<paths.data>/metrics/metrics.json` and `metrics.md`. Skip the commit when
    unchanged. `pull-request`: never commit to `git.main`; commit them with the next feature branch's first

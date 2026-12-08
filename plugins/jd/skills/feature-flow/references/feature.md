@@ -35,7 +35,15 @@
      version and the real-time check in `nightly`. A scenario that needs the acceptance
      environment's real data is in suite `owner` (Automated test: `owner check`); cover the same
      behaviour on test data with a `gate` or `nightly` scenario where possible.
-   - Write the try-it guide in `acceptance.md` for `acceptance.environment` and the owner's own
+   - Fill "Existing systems and design options" when the feature reads from, writes to, runs
+     beside or changes the behaviour of a system that is already in use (a legacy service, its
+     database, an installed client, a third-party integration). For the integration point, give
+     two or three real options (for example: read its database, receive events from it, change it
+     to call the new system), each with what changes in the existing system, the load it adds,
+     what breaks if the new system is down, and how it is rolled back. Recommend one. An option
+     that puts the new system in the path of something that works today must say so plainly.
+     Write "none" only when no existing system is involved.
+   - Write the try-it guide in `acceptance.md`, in `language.owner`, for `acceptance.environment` and the owner's own
      accounts there, `owner` scenarios first. Name the scenarios one owner account cannot cover
      there (for example a second role or a state the real data lacks) and say that the automated
      suite covers them instead.
@@ -48,8 +56,9 @@
 5. Add the scenario IDs to `paths.scenarios` with state `proposed`.
 6. Set `brief-review` in `feature.md` and the status file, and append the `brief` `wait` flow
    event (Gate A). The `brief` `start` event is appended when drafting begins (`events.md`).
-7. Reply in `language.owner`: goal, risk tier, scenarios in plain words, owner steps, open
-   questions; ask for an explicit approval or corrections.
+7. Reply in `language.owner`: goal, risk tier, the recommended design option for any existing
+   system and what it changes there, scenarios in plain words, owner steps, open questions; ask
+   for an explicit approval or corrections.
 
 Every owner correction before approval adds a row to `## Brief revisions` in `feature.md`
 (round 1, 2, … per owner correction round, date, the correction, a slug from `references/reasons.md`).

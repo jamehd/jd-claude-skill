@@ -78,6 +78,20 @@ export function checkAuth(json) {
   return json;
 }
 
+export function checkRan(json) {
+  checkAuth(json);
+  const runs = (json.cases ?? []).flatMap((c) => c.arms?.with ?? []);
+  if (runs.some((r) => r.error == null)) return json;
+  const firstError = runs.find((r) => r.error != null)?.error;
+  const detail = [
+    `partialReason ${json.partialReason ?? 'none'}`,
+    `cost $${Number(json.costUsd ?? 0).toFixed(2)}`,
+    `${json.durationSeconds ?? 0}s`,
+    firstError ? `first error: ${String(firstError).slice(0, 200)}` : 'no runs recorded',
+  ].join(', ');
+  throw new Error(`claude plugin eval ran no case to completion (${detail}); this is an environment failure, nothing was recorded in history. Run the eval command by hand in WSL to see why`);
+}
+
 // --exec skips the distro's default shell, which would otherwise expand $HOME, backticks and quotes in the command a second time.
 export function wslBashArgs(command) {
   return ['-d', WSL_DISTRO, '--exec', 'bash', '-lc', command];
@@ -160,7 +174,7 @@ export async function main(argv, deps = {}) {
     } else {
       log(`Running eval for ${oldRef} (${oldStage.pluginVersion})`);
       const oldOut = resultsFolder(evalsRoot, oldStage.pluginVersion);
-      const oldJson = checkAuth(runEval(oldStage.dir, oldOut));
+      const oldJson = checkRan(runEval(oldStage.dir, oldOut));
       oldResult = readResult(oldJson);
       writeFileSync(join(oldOut, 'aggregate-result.json'), JSON.stringify(oldJson, null, 2) + '\n');
       appendHistory(historyFile, entryFor(oldRef, oldCommit, oldStage, superpowers, o.model, runs, oldResult));
@@ -169,7 +183,7 @@ export async function main(argv, deps = {}) {
     const newStage = stageRef(newRef);
     log(`Running eval for ${newRef} (${newStage.pluginVersion})`);
     const resultsDir = resultsFolder(evalsRoot, newStage.pluginVersion);
-    const newJson = checkAuth(runEval(newStage.dir, resultsDir));
+    const newJson = checkRan(runEval(newStage.dir, resultsDir));
     const newResult = readResult(newJson);
     appendHistory(historyFile, entryFor(newRef, newCommit, newStage, superpowers, o.model, runs, newResult));
 

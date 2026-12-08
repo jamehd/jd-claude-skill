@@ -1,6 +1,6 @@
 ---
 name: error-audit
-description: Use when user wants to audit error handling, error logging, error notification routing, or user-facing error messages in a codebase. Triggers on phrases like "audit error handling", "review error coverage", "check error logging", "audit lỗi", "kiểm tra error handling". Supports Node.js/TypeScript, Go, and Frontend (React/Vue/Next.js). Outputs Markdown report + fix files classified by severity. Read-only — never modifies code or calls external APIs.
+description: Use when user wants to audit error handling, error logging, error notification routing, or user-facing error messages in a codebase. Triggers on phrases like "audit error handling", "review error coverage", "check error logging", "audit lỗi", "kiểm tra error handling", "audit Flutter error handling", "audit Dart errors". Supports Node.js/TypeScript, Go, Frontend (React/Vue/Next.js), and Flutter/Dart (mobile apps, Dio/http clients), including polyglot monorepos (e.g. Go backend + Flutter apps). Outputs Markdown report + fix files classified by severity. Read-only — never modifies code or calls external APIs.
 ---
 
 # Error Handling Audit
@@ -17,7 +17,7 @@ Audit error handling across four dimensions and produce a classified Markdown re
 - Post-incident review to find gaps
 
 ## What this skill does
-1. Detects project stacks (Node/Go/Frontend) and critical paths (payment/auth/...)
+1. Detects project stacks (Node/Go/Frontend/Flutter-Dart, per workspace in monorepos) and critical paths (payment/auth/...)
 2. Runs pattern checks across 4 dimensions: Code (A), Logging (B), Routing (C), User Messaging (E)
 3. Conformance mode (when `error-standard.yaml` is present): also checks the code against the project's adopted error contract — see `references/conformance-mode.md`
 4. Classifies findings Critical/High/Medium/Low (boosted in critical paths)
@@ -28,7 +28,8 @@ Audit error handling across four dimensions and produce a classified Markdown re
 
 ### Step 1 — Preflight
 - Verify `ripgrep` available: `rg --version`. If missing, abort with install instructions.
-- Verify target project: there must be at least one of `package.json`, `go.mod`, or a `src/` directory.
+- Verify target project: there must be at least one of `package.json`, `go.mod`, `pubspec.yaml`, or a `src/` / `lib/` directory, at the root or in a nested workspace (see `detectors/stack-detection.md#monorepo--polyglot-repo`).
+- If a Flutter/Dart workspace is present, verify PCRE2 support: `rg --pcre2-version`. If missing, warn that `patterns/flutter/*` multi-line checks will be skipped.
 - Look for `error-audit.config.yaml` at project root.
 - Look for `error-standard.yaml` at project root. If present, enable conformance mode (load the contract per `references/conformance-mode.md`). If the invocation is `conformance`, run conformance checks only; if no contract is found in that case, stop and point the user at `jd:architect-error-system-design`.
 
@@ -47,7 +48,7 @@ Audit error handling across four dimensions and produce a classified Markdown re
 
 ### Step 5 — Pattern Execution
 - Always run `patterns/_common/*`.
-- Run `patterns/<stack>/*` for each detected stack (per mapping in `detectors/stack-detection.md`).
+- Run `patterns/<stack>/*` for each detected stack (per mapping in `detectors/stack-detection.md`): `nodejs/`, `go/`, `frontend/`, `flutter/`. In a monorepo, run each workspace's stack patterns with that workspace as the ripgrep working directory, so a Go backend and each Flutter app are scanned with their own pattern set.
 - In conformance mode, also run `patterns/_conformance/*` with the loaded `error-standard.yaml` registry as input. If the invocation was `conformance`, run ONLY `patterns/_conformance/*`.
 - Fail-safe: a single pattern's failure logs an error in `raw/skipped-patterns.json` and DOES NOT abort the audit.
 - For each pattern: read the `Ripgrep command(s):` block, execute, collect output. Apply false-positive guards described in the pattern file.
@@ -84,7 +85,7 @@ Report: ./.jd/error-audit/2026-05-25-14-30-00/AUDIT-REPORT.md
 7. No findings → "clean" report + recommend manual review
 8. Repeat runs → timestamped output folders
 9. Custom logger → respect `log_function_names` in config
-10. Test files → skipped by default
+10. Test files → skipped by default (Dart: `test/`, `integration_test/`, plus generated `*.g.dart`, `*.freezed.dart`, `*.mocks.dart`)
 
 ## Output safety
 - Output dir is git-ignored by default (skill ensures `.jd/` is in `.gitignore` if not present).

@@ -155,6 +155,7 @@ res.status(500).json({
 
 - `frontend/*` — no React/Vue/Next.js detected
 - `go/*` — no go.mod found
+- `flutter/*` — no pubspec.yaml found
 - `nodejs/06-fastify.md` — fastify not in package.json
 - `_common/05-config-files.md` (5a) — no Sentry.init file to inspect (covered by C.1 instead)
 

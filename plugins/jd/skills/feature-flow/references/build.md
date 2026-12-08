@@ -20,12 +20,20 @@ superpowers:using-git-worktrees, and never merge here. Merging happens only in `
 
 ## Counters
 
-- A task's `attempts` counts failed fix cycles for that task; its limit is `attemptLimit` in the
-  task file (default `limits.fix_attempts`).
+- A task's `attempts` counts failed test-fix cycles for that task: a test, scenario or impacted
+  scenario failed and a fix was made. Its limit is `attemptLimit` in the task file (default
+  `limits.fix_attempts`).
+- A task's `reviewRounds` counts review-and-fix rounds: a task review (code review or
+  `jd:security-reviewer`) returned Critical/High findings and they were fixed. Its limit is
+  `reviewLimit` in the task file (default `limits.review_rounds`). A review round never increments
+  `attempts`, and a failed test never increments `reviewRounds`.
+- A limit is checked **before** a new round starts: when the counter already equals its limit and
+  another round is needed, stop. A round that brings the counter to its limit and then passes is
+  not a stop.
 - `featureFixAttempts` in `feature.md` counts fix-and-verify cycles in steps 6, 7 and 11 (one per
   cycle, however many findings it fixes); its limit is `featureFixLimit` (default
   `limits.fix_attempts`).
-- Counters are never reset. When a counter reaches its limit: write a stop report
+- Counters are never reset. When a new round is needed and its counter is already at its limit: write a stop report
   (`templates/stop-report.md`) into the task file or report and into `paths.status`, set
   `stoppedFrom` to the current status, set `stopped`, append a `stop` flow event, tell the person
   named in it, and end.
@@ -78,6 +86,22 @@ node <plugin>/tools/resource-lock/lock.mjs run <resource> --who <task ID or qa-r
 - Every wait, acquire and release is a flow event (`events.md`), so the report shows time lost
   queueing.
 
+## Progress messages
+
+A build runs for hours; the owner should never have to ask how far it is.
+
+- At the start of each step, and when a task finishes, write to `paths.status` "Current step",
+  the time it started, what is done, what is next, and an estimate of the time left. Base the
+  estimate on recorded durations (`run` flow events, earlier reports' "Time and cost"), not on a
+  guess; say "unknown" when there is no data.
+- Send the owner a short message in `language.owner` at these points only: a task done, step 7
+  started and finished, a stop, an owner step needed, Gate B. Use a push notification
+  (PushNotification) when the tool is available and the owner asked to be told remotely;
+  otherwise a line in the conversation. One or two sentences: what finished, what is next, the
+  estimate.
+- When the owner asks for progress, answer from the status file in two or three lines: step,
+  done / remaining tasks, estimate, anything waiting for them.
+
 ## Steps
 
 Write "Current step: build <n>" to `paths.status` as each step starts, and append the matching flow
@@ -109,7 +133,8 @@ event (`events.md`: phase `build`, or `verify` for step 7).
    once the plan has fixed them. Put each test in the suite its row names
    (`gate` or `nightly`); `owner` scenarios get no test (`owner check`); waits the product must observe use scaled, configurable values in `gate`.
 5. Implement with superpowers:subagent-driven-development and superpowers:test-driven-development,
-   one task at a time, models per the task's `risk` and size (`tiers.md`). Set a task
+   one task at a time. Every Agent dispatch (implementer, fixer, reviewer, auditor) passes `model`
+   from the table in `tiers.md`, "Agents and cost"; never leave it out. Set a task
    `ai_running` while it runs and `review` when its tests pass, appending a flow event for each
    (`start`, `pass`, and `fail` on every counted attempt; `--step` is the task ID).
    - Every implementer prompt carries the rules the reviews will apply, so findings are prevented
@@ -119,6 +144,17 @@ event (`events.md`: phase `build`, or `verify` for step 7).
      checklist rows of `../../agents/security-reviewer.md` that match the task's area. Before
      reporting done, the implementer checks its own diff against them and records the result
      under "Self-check" in the task file; an item it could not satisfy is written there, not hidden.
+   - Every implementer and fixer prompt also carries these working rules, because shell edits and
+     sleeps were the largest source of failed tool calls:
+     - Create and change files with the Edit and Write tools only. Never write or patch source
+       files through the shell (`cat > f <<EOF`, `python - <<EOF` with `replace`, `sed -i`,
+       `tee`, `Set-Content`): quoting breaks, a partial replace leaves broken syntax, and an
+       agent isolated in a worktree has such commands refused. The shell is for running builds,
+       tests, git and read-only inspection.
+     - Never `sleep` to wait. Start a long command with `run_in_background` and wait for its
+       completion notice, or use Monitor with an until-loop on a condition.
+     - Read a file before editing it; after a failed edit, read it again rather than retrying from
+       memory.
    - Implementers run the inner loop only: `actions.test_all`, the task's own scenarios and the
      impacted scenarios of other features through `actions.test_scenarios_only`, after
      `actions.env_check` ("Environment check") and through the resource lock when they use a
@@ -133,13 +169,15 @@ event (`events.md`: phase `build`, or `verify` for step 7).
      (`impact.always_full`), run `actions.test_scenarios` instead. A failure there is fixed in the
      task and counts against its `attempts`, like any other. Record the IDs and results under
      "Self-check"; scenarios it lists as without `Modules` are noted there, not run.
-   - Every scenario-suite run (own, impacted, fix reruns) appends a `run` flow event with its kind,
-     selection, start, result and counts (`events.md`, "Test run events").
+   - Every scenario-suite run (own, impacted, fix reruns) is started through
+     `tools/flow-event/event.mjs --event run ... --wrap -- "<command>"`, which records its kind,
+     selection, duration and result (`events.md`, "Test run events").
    - Each task review uses superpowers:requesting-code-review for spec and quality; a `high` task
      also gets `jd:security-reviewer` on its commits. Critical/High findings are fixed within the
-     task (they count against its `attempts`). The quality review also checks the diff against the
-     comment rule: each forbidden comment the diff adds is a Minor finding, fixed in the task
-     without counting against `attempts`.
+     task and count against its `reviewRounds` ("Counters"). The quality review also checks the
+     diff against the comment rule: each forbidden comment the diff adds is a Minor finding, fixed
+     in the task without counting against any counter. A re-review after a fix looks only at the
+     fix's diff and the findings it answers, not at the whole task again.
    - On failure use superpowers:systematic-debugging and increment that task's `attempts`; check
      the limit before every new attempt. An environment blocker is not a failure here
      ("Environment check").
@@ -163,8 +201,12 @@ event (`events.md`: phase `build`, or `verify` for step 7).
    each fix is reviewed on its own diff before anything is re-measured (`tiers.md`, "Order").
 7. Rebase on `git.main`, then verify once, fast checks before measurements (`tiers.md`, "Order");
    take `measure.lock` for the measurements; all must pass:
-   - Dispatch the `jd:qa-runner` agent in gate mode with this feature's ID, its tier and the `when`
-     conditions that hold. It runs the gate suite plus every scenario of this feature, then
+   - Decide the gate scope from `quality.gate_selection` (`tiers.md`, "Gate selection"): `full`, or
+     the selection from `node <plugin>/tools/impact/impact.mjs --repo <repository root> --base
+     $(git merge-base <git.main> HEAD)`. Write the choice and its reason to the report.
+   - Dispatch the `jd:qa-runner` agent in gate mode with this feature's ID, its tier, the `when`
+     conditions that hold and the gate scope (`full`, or `selection` with the impact IDs). It runs
+     the gate scope plus every scenario of this feature, then
      `actions.test_all`, `actions.test_integration`, `actions.lint`, `actions.gen_check`, the
      matching conditional actions and the quality actions the tier calls for (`tiers.md`,
      `quality.md`). Only its `QA RESULT: PASS` counts; copy its tables into the report. `FLAKY`
@@ -198,13 +240,19 @@ event (`events.md`: phase `build`, or `verify` for step 7).
     update it in place and keep `Rework round` and the rework history. Fill "Time and cost" with
     `node <plugin>/tools/usage-report/usage.mjs --repo <repository root> --since <first commit of the branch>`
     (`<plugin>` is two folders above this skill), including its "Test runs" and "Resource waits"
-    tables from the flow events, and the gate suite duration against `quality.gate_suite_minutes`. Fill the `Plugin version` row from `pluginVersion`. Write "How to
+    tables from the flow events, the gate suite duration against `quality.gate_suite_minutes` and
+    "Gate suite growth". Fill the `Plugin version` row from `pluginVersion`. Write "How to
     start the environment" with the actions step 9 used and the try-it guide for
     `acceptance.environment`, `owner` scenarios first, including the scenarios one owner account
-    cannot cover there.
+    cannot cover there. These two sections are written in `language.owner`, not `language.docs`,
+    for someone who did not follow the build: numbered steps, the exact command to paste and the
+    window to paste it in, where to tap or click by the labels the screen shows, what should appear
+    and within how long, and what to do when it does not.
 11. Set `acceptance` in `feature.md` and the status file, and append the `acceptance` `wait` flow
-    event (Gate B). Reply with results, the acceptance environment (`acceptance.environment`) and
-    how to start it, and the try-it guide with the `owner` scenarios first; ask for `/jd:accept <ID> ok` or notes per scenario. When a
+    event (Gate B). Reply in `language.owner` with results, the acceptance environment
+    (`acceptance.environment`) and how to start it, and the whole try-it guide pasted into the
+    reply (not only a link to the report), `owner` scenarios first; ask for `/jd:accept <ID> ok` or
+    notes per scenario, by row number. When a
     long soak is running for this feature, say when it ends and that the merge waits for it.
     Otherwise say that the full soak runs nightly after merge and gates the release, or with
     `heavy_measurements: release` that its load and soak budgets are measured by the release run. Then, when the

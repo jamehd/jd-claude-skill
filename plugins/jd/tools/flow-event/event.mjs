@@ -4,7 +4,10 @@
 //        node event.mjs --event lock-<kind> --resource <name> --who <label> [--wait-ms <n>] [--held-ms <n>] [--feature <ID>]
 //        node event.mjs --event run --kind <kind> --selection <text> --start <ISO> [--end <ISO>] --result <result>
 //                       [--passed <n>] [--failed <n>] [--skipped <n>] [--feature <ID>] [--phase <phase>] [--step <text>]
+//        node event.mjs --event run --kind <kind> --selection <text> [--feature <ID>] [--step <text>] --wrap -- <command...>
 import { appendFileSync, mkdirSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { constants } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadProjectConfig } from '../../shared/project-config.mjs';
@@ -27,9 +30,13 @@ export function localIso(date = new Date()) {
 
 export function parseArgs(argv) {
   const o = { repo: process.cwd() };
-  for (let i = 0; i < argv.length; i += 2) {
-    const k = argv[i].replace(/^--/, '');
-    const v = argv[i + 1];
+  const sep = argv.indexOf('--');
+  const own = sep < 0 ? argv : argv.slice(0, sep);
+  const wrap = own.includes('--wrap');
+  const pairs = own.filter((a) => a !== '--wrap');
+  for (let i = 0; i < pairs.length; i += 2) {
+    const k = pairs[i].replace(/^--/, '');
+    const v = pairs[i + 1];
     if (!OPTIONS.includes(k)) throw new Error(`unknown option --${k}`);
     if (v === undefined) throw new Error(`missing value for --${k}`);
     o[k] = v;
@@ -37,7 +44,14 @@ export function parseArgs(argv) {
   if (!o.event) throw new Error('--event is required');
   const all = [...EVENTS, ...LOCK_EVENTS, 'run'];
   if (!all.includes(o.event)) throw new Error(`--event must be one of ${all.join(', ')}`);
-  const required = LOCK_EVENTS.includes(o.event) ? ['resource', 'who'] : o.event === 'run' ? ['kind', 'start', 'result'] : ['feature', 'phase'];
+  if (sep >= 0 && !wrap) throw new Error('a command after -- needs --wrap');
+  if (wrap) {
+    if (o.event !== 'run') throw new Error('--wrap works only with --event run');
+    o.command = argv.slice(sep + 1);
+    if (sep < 0 || !o.command.length) throw new Error('--wrap needs a command after --');
+    for (const k of ['start', 'end', 'result']) if (o[k] !== undefined) throw new Error(`--${k} is measured by --wrap; leave it out`);
+  }
+  const required = LOCK_EVENTS.includes(o.event) ? ['resource', 'who'] : o.event === 'run' ? (wrap ? ['kind'] : ['kind', 'start', 'result']) : ['feature', 'phase'];
   for (const k of required) if (!o[k]) throw new Error(`--${k} is required`);
   if (o.kind && !RUN_KINDS.includes(o.kind)) throw new Error(`--kind must be one of ${RUN_KINDS.join(', ')}`);
   if (o.result && !RUN_RESULTS.includes(o.result)) throw new Error(`--result must be one of ${RUN_RESULTS.join(', ')}`);
@@ -78,10 +92,40 @@ export function appendEvent(repo, config, ev) {
   return file;
 }
 
+function launch(command) {
+  if (command.length === 1) return spawnSync(command[0], { stdio: 'inherit', shell: true });
+  return spawnSync(command[0], command.slice(1), { stdio: 'inherit' });
+}
+
+export function exitCodeOf(r) {
+  if (r.error) return 127;
+  if (r.status !== null && r.status !== undefined) return r.status;
+  return 128 + (constants.signals[r.signal] ?? 0);
+}
+
+export function runWrapped(o, config, { spawn = launch, now = () => new Date() } = {}) {
+  const started = now();
+  const r = spawn(o.command);
+  const ended = now();
+  const exitCode = exitCodeOf(r);
+  const result = r.error ? 'env-blocker' : exitCode === 0 ? 'pass' : 'fail';
+  const note = o.note ?? (r.error ? `could not start ${o.command[0]}: ${r.error.message}` : undefined);
+  const ev = buildEvent({ ...o, start: localIso(started), end: localIso(ended), result, note }, ended);
+  ev.exit_code = exitCode;
+  ev.duration_ms = ended - started;
+  appendEvent(o.repo, config, ev);
+  return { ev, exitCode };
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
     const o = parseArgs(process.argv.slice(2));
     const { config } = loadProjectConfig(o.repo);
+    if (o.command) {
+      const { ev, exitCode } = runWrapped(o, config);
+      console.error(`flow-event: ${JSON.stringify(ev)}`);
+      process.exit(exitCode);
+    }
     const ev = buildEvent(o);
     appendEvent(o.repo, config, ev);
     console.log(JSON.stringify(ev));

@@ -43,6 +43,31 @@ function riskTier(brief) {
   return first ? first[0].toLowerCase() : '';
 }
 
+const UNITS = { k: 1e3, m: 1e6, b: 1e9, g: 1e9 };
+
+export function parseTokens(text) {
+  const m = /(\d[\d,]*(?:\.\d+)?)\s*([kmbg])?\b/i.exec(text ?? '');
+  if (!m) return null;
+  return Math.round(Number(m[1].replace(/,/g, '')) * (m[2] ? UNITS[m[2].toLowerCase()] : 1));
+}
+
+export function parseReportUsage(report) {
+  const rows = parseTable(report, 'Time and cost');
+  const total = rows.find((r) => /^\**\s*total\s*\**$/i.test(Object.values(r)[0] ?? ''));
+  if (!total) return null;
+  const headers = Object.keys(total);
+  const pick = (re, fallback) => total[headers.find((h) => re.test(h)) ?? headers.at(fallback)];
+  const inCell = pick(/tokens in|cache read/i, -2) ?? '';
+  const outCell = pick(/tokens out/i, -1) ?? '';
+  const fresh = /\(\s*\+?\s*([^)]*?)\s*fresh\s*\)/i.exec(inCell);
+  const usage = {
+    tokensIn: fresh ? parseTokens(fresh[1]) : null,
+    tokensCacheRead: parseTokens(inCell.replace(/\(.*$/, '')),
+    tokensOut: parseTokens(outCell),
+  };
+  return usage.tokensCacheRead == null && usage.tokensOut == null ? null : usage;
+}
+
 export function parseFeature({ feature, brief, report }) {
   const fm = parseFrontmatter(feature);
   const attempts = Number(fm.featureFixAttempts);
@@ -57,5 +82,6 @@ export function parseFeature({ feature, brief, report }) {
     reworks: parseTable(report, 'Rework history:').map((r) => ({ round: r.Round ?? '', date: r.Date ?? '', reason: r.Reason ?? '' })),
     stops: parseTable(feature, 'Stops').map((r) => ({ date: r.Date ?? '', step: r.Step ?? '', reason: r.Reason ?? '' })),
     featureFixAttempts: Number.isFinite(attempts) ? attempts : 0,
+    usage: parseReportUsage(report),
   };
 }

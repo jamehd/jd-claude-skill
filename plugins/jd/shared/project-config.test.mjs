@@ -34,7 +34,8 @@ test('missing file returns found:false with all defaults', () => {
   assert.equal(c.git.remote_name, 'origin')
   assert.equal(c.git.branch_pattern, 'feat/<ID>-<slug>')
   assert.equal(c.git.release, 'release')
-  assert.deepEqual(c.quality, { heavy_measurements: 'build' })
+  assert.deepEqual(c.quality, { heavy_measurements: 'build', gate_selection: 'auto' })
+  assert.equal(c.limits.review_rounds, 3)
   assert.equal(c.board.branch_prefix, 'board/')
   assert.equal(c.board.port, 4400)
   assert.equal(c.board.data_dir, 'project-board/data')
@@ -47,7 +48,7 @@ test('missing file returns found:false with all defaults', () => {
   assert.deepEqual(c.models, { large_task: 'opus', small_task: 'sonnet' })
   assert.deepEqual(c.audits, { always: ['jd:error-audit'], when_ui: ['jd:ui-design-audit'], when_schema: ['jd:db-audit'] })
   assert.deepEqual(c.hooks, { req_check: true, conventions: true })
-  assert.deepEqual(c.limits, { fix_attempts: 3, rework_rounds: 2, features_active: 1 })
+  assert.deepEqual(c.limits, { fix_attempts: 3, review_rounds: 3, rework_rounds: 2, features_active: 1 })
   assert.equal(c.language.docs, 'en')
   assert.deepEqual(c.resources, [])
   assert.deepEqual(c.impact, { shared_paths: [], always_full: [] })
@@ -78,6 +79,7 @@ test('NetbarBox-shaped partial file keeps P1 values and defaults new keys', () =
   assert.deepEqual(c.audits.when_ui, ['jd:ui-design-audit'])
   assert.equal(c.audits.ui_design_source, 'mobile/DESIGN_SYSTEM.md')
   assert.equal(c.limits.fix_attempts, 3)
+  assert.equal(c.limits.review_rounds, 3)
   assert.equal(c.git.main, 'main')
   assert.equal(c.git.integration, 'pull-request')
   assert.equal(c.board.port, 4400)
@@ -132,6 +134,8 @@ test('wrong types throw with key', () => {
     ['git: { release: 3 }', 'git.release'],
     ['quality: { heavy_measurements: nightly }', 'quality.heavy_measurements'],
     ['quality: { heavy_measurements: [release] }', 'quality.heavy_measurements'],
+    ['quality: { gate_selection: smoke }', 'quality.gate_selection'],
+    ['limits: { review_rounds: "3" }', 'limits.review_rounds'],
     ['requirements: { id_pattern: "[" }', 'requirements.id_pattern'],
     ['actions: [a]', 'actions'],
     ['actions: { acceptance_run: "task up" }', 'actions.acceptance_run'],
@@ -163,6 +167,7 @@ test('quality.heavy_measurements and git.release take user values and keep other
   assert.equal(c.quality.soak_short_hours, 4)
   assert.equal(c.git.release, 'prod')
   assert.equal(loadProjectConfig(makeRepo('quality: { gate_suite_minutes: 20 }\n')).config.quality.heavy_measurements, 'build')
+  assert.equal(loadProjectConfig(makeRepo('quality: { gate_selection: impact }\n')).config.quality.gate_selection, 'impact')
 })
 
 test('path with spaces works', () => {

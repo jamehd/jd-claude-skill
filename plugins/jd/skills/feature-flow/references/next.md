@@ -18,7 +18,8 @@ Read `project.yaml`, `paths.status` and every `feature.md`. Decide from files on
 | Queue empty | Run `status.md` and ask for the next requirement |
 
 Budget after a stop: an explicit owner decision gives the stuck counter one fresh budget — raise
-that task's `attemptLimit` (or the feature's `featureFixLimit`) by `limits.fix_attempts` and log it
+that task's `attemptLimit` (or its `reviewLimit` by `limits.review_rounds`, or the feature's
+`featureFixLimit`) by `limits.fix_attempts` and log it
 in the stop report. Counters themselves are never reset. `Rework round` resets only when the brief
 was corrected and re-approved.
 

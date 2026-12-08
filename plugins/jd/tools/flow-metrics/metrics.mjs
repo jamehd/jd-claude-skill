@@ -183,7 +183,7 @@ export function buildRows(repo, config, projectsDir) {
     row.hoursToAcceptance = acceptanceAt && !Number.isNaN(approved) ? (Date.parse(acceptanceAt) - approved) / 3.6e6 : null;
     row.hoursToDone = doneAt && !Number.isNaN(approved) ? (Date.parse(doneAt) - approved) / 3.6e6 : null;
     row.postMergeFixes = postMergeFixes(repo, main, row.id, doneAt);
-    row.usage = featureUsage(repo, main, row.id, projectsDir, doneAt);
+    row.usage = featureUsage(repo, main, row.id, projectsDir, doneAt) ?? row.usage;
     rows.push(row);
   }
   return rows;

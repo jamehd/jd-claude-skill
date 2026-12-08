@@ -2,7 +2,8 @@
 
 ## 1. Prerequisites
 - ripgrep installed (`rg --version`)
-- A project to audit (Node.js, Go, or Frontend)
+- A project to audit (Node.js, Go, Frontend, or Flutter/Dart; monorepos mixing them are scanned per workspace)
+- For Flutter/Dart: ripgrep with PCRE2 (`rg --pcre2-version`)
 
 ## 2. Invoke the skill
 In Claude Code: "audit error handling in this project"

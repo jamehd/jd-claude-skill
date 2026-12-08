@@ -21,9 +21,16 @@ run"): `build` (default) as in the ladder below; `release` takes `test_load`, `t
 | `high` | Money, writes to shared or legacy data, authentication, personal data, uploads, anything in `risk.high_paths` | Lost money or data, a breach, or something hard to reverse |
 
 - The brief states the feature's tier and why (`templates/brief.md`); the owner approves it at Gate A.
-- Each task carries `risk` in its file: the feature's tier, raised to `high` when the task touches
-  `risk.high_paths` or `risk.high_topics`, lowered to `low` when it changes only tooling, tests or docs.
-- Unsure → the higher tier.
+- Each task carries `risk` from what **the task itself** changes, not from the feature:
+  - `high` only when its own diff touches `risk.high_paths` or a `risk.high_topics` code path
+    (the handler, query, token or storage code itself, not a screen that calls it).
+  - `low` when it changes only tooling, tests, harnesses, docs, copy or layout, even inside a `high`
+    feature.
+  - `medium` otherwise.
+  - Write the reason next to `risk` in the task file ("touches `internal/auth/token.go`").
+- Unsure between two tiers for a task → the higher one, with the reason written down. More than half
+  of a feature's tasks at `high` means the split is wrong: move the high-risk code into its own
+  tasks.
 
 ## Verification ladder
 
@@ -33,7 +40,7 @@ run"): `build` (default) as in the ladder below; `release` takes `test_load`, `t
 | Inner loop, per task and per fix (implementer) | `test_all` + the task's own scenarios + impacted scenarios of other features (`tools/impact`) | same | same |
 | Review per task | spec + quality review | same | same + `jd:security-reviewer` on the task's commits |
 | Whole-branch code review (build step 6) | none | once | once + `jd:security-reviewer` on the branch |
-| Verification (build step 7, `jd:qa-runner`, once) | gate suite + feature scenarios + `test_all`, `test_integration`, `lint`, `gen_check`, `test_bench` | + `test_load` when a budget names it, + `test_soak_short` when a budget names `test_soak` (`build` only) | + conditional actions (`when`) |
+| Verification (build step 7, `jd:qa-runner`, once) | gate suite or selection (`## Gate selection`) + feature scenarios + `test_all`, `test_integration`, `lint`, `gen_check`, `test_bench` | + `test_load` when a budget names it, + `test_soak_short` when a budget names `test_soak` (`build` only) | + conditional actions (`when`) |
 | Long soak (`test_soak`) | nightly (`build`) or release mode (`release`) | same; must pass before a release | same; must pass before a release, on the release commit |
 | Audits (`audits.always`, scoped to changes) | yes | yes | yes |
 
@@ -94,6 +101,9 @@ Rules:
   lists the slowest scenarios; the next brief proposes speeding them up (scaled timeouts, a manual
   clock, parallel runs) or moving them to `nightly`. Moving a scenario between suites is a brief
   change approved by the owner.
+- The gate suite grows with every accepted feature, so its run time does too. Build verification
+  therefore follows `quality.gate_selection` (`## Gate selection`), and every report states the
+  suite's growth (`templates/report.md`, "Gate suite growth").
 - A timeout or wait that a scenario must observe (offline after 10 minutes, expiry after 1 hour) is
   configurable in the product, so tests run it scaled down; the real value is checked in the
   `nightly` suite.
@@ -105,6 +115,25 @@ Missing suite tooling is process debt that slows every later build. When `test_s
 `quality.gate_suite_minutes`, the next build plans a task that delivers the action or speeds up the
 slowest scenarios (scaled waits, parallel runs, moving real-time waits to `nightly`) before its
 product tasks, unless the owner defers it in the brief.
+
+## Gate selection
+
+What build step 7 runs as "the gate suite" (`quality.gate_selection`, default `auto`):
+
+| Setting | Step 7 runs |
+|---|---|
+| `full` | every `active` `gate` scenario |
+| `impact` | the **selection**: every scenario of this feature, plus the scenarios `tools/impact` selects for the whole branch (`--base $(git merge-base <git.main> HEAD)`) |
+| `auto` | `full` while the last recorded full gate run (the newest `run` flow event with kind `gate` whose selection starts with `gate suite`) took no longer than `quality.gate_suite_minutes`; the selection once it took longer. With `gate_suite_minutes: 0` (no budget) always `full` |
+
+- When `tools/impact` reports the whole gate suite (`impact.always_full`), the selection is the
+  whole gate suite.
+- With the selection, the whole gate suite still runs, without blocking the merge: in `jd:qa-runner`
+  `nightly` mode on `git.main`, and in `release` mode before a release. A failure there is a
+  release-blocking fix task (`## Release gate`). Without a nightly schedule, `/jd:accept` dispatches
+  one full gate run on `git.main` right after the merge, in the background, and the status file
+  lists its result under "Release readiness".
+- The report names the setting used and why ("auto: last full run 68 min > 30 min budget").
 
 ## Order: reviews before long runs
 
@@ -162,8 +191,19 @@ acceptable); the owner may keep it whole by saying so explicitly.
   code it exercises in `Modules`, and `tools/impact` runs the scenarios of other features whose
   modules a task changed, or all that list a changed `impact.shared_paths` entry (shared test
   helpers, seed data, authentication, rate limits).
-- Models: `low` tasks and test tooling use `models.small_task`; `high` tasks use `models.large_task`;
-  `medium` by size, as the task file says.
+- Models: every subagent dispatch (Agent tool) passes `model` explicitly; an omitted `model`
+  inherits the coordinator's, usually the largest. Choose it from this table:
+
+  | Agent | `low` task | `medium` task | `high` task |
+  |---|---|---|---|
+  | Implementer, fixer | `models.small_task` | `models.small_task`; `models.large_task` when the task file says size L | `models.large_task` |
+  | Task code review (spec and quality) | `models.small_task` | `models.small_task` | `models.large_task` |
+  | Whole-branch code review (step 6) | — | `models.small_task` | `models.large_task` |
+  | Debugger after a second failed attempt | `models.large_task` | `models.large_task` | `models.large_task` |
+  | Audits (`audits.*` skills), exploration, report writing | `models.small_task` | `models.small_task` | `models.small_task` |
+
+  `jd:security-reviewer` and `jd:qa-runner` carry their own model; do not override it. The report's
+  "Time and cost" shows tokens per step, so a step that grows is visible.
 - The coordinator keeps its own context small: it reads agent summaries, not their logs, and keeps
   state in files.
 - A device or service the machine has only one of is a `resources` entry; agents queue for it

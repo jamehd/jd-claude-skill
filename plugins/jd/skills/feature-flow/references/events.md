@@ -49,8 +49,24 @@ Write an event at each of these points, in the same step that updates the status
 ## Test run events
 
 Every scenario-suite run appends one `run` event when it ends, so run time comes from data:
-implementers for their own and impacted scenarios, fix-cycle reruns, and `jd:qa-runner` in every
-mode. Note the start time before the run (`date -Iseconds`, or `Get-Date -Format o` in PowerShell):
+implementers for their own and impacted scenarios, fix-cycle reruns, `--only` reruns, gate suite
+runs, and `jd:qa-runner` in every mode. Start every suite command through `--wrap`, so the event
+cannot be forgotten:
+
+```bash
+node <plugin>/tools/flow-event/event.mjs --repo <repository root> --event run \
+  --kind <own | impact | targeted | gate | nightly | release> --selection "<IDs or suite>" \
+  [--feature <ID>] [--step <task ID or "build 7">] --wrap -- <suite command and its arguments>
+```
+
+`--wrap` runs the command with its output untouched, then appends the `run` event with `start`,
+`end`, `duration_ms`, `exit_code` and `result` (`pass` on exit 0, `fail` otherwise, `env-blocker`
+when the command cannot start), and exits with the command's exit code. Several words after `--`
+run without a shell; one quoted string runs through the shell (needed for pipes, `&&`, or `.cmd`
+wrappers such as `npx` on Windows).
+
+When a run cannot be wrapped (it was started by another tool, or already ran), note the start time
+before it (`date -Iseconds`, or `Get-Date -Format o` in PowerShell) and record it afterwards:
 
 ```bash
 node <plugin>/tools/flow-event/event.mjs --repo <repository root> --event run \

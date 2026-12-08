@@ -64,6 +64,9 @@ acceptance:
 quality:
   bench_regression_pct: 10
   gate_suite_minutes: 15
+  # Build verification: auto (whole gate suite while it fits gate_suite_minutes, otherwise the
+  # feature's and the branch's impacted scenarios; the whole suite then runs nightly and at release), full or impact.
+  gate_selection: auto
   # When the full-length soak must pass, for every tier: release (default), merge or build.
   long_soak_gate: release
   # Where load and soak run: build (builds and nightly) or release (only jd:qa-runner release mode).
@@ -82,6 +85,8 @@ risk:
 
 limits:
   fix_attempts: 3
+  # Review-and-fix rounds per task, counted apart from failed test-fix attempts.
+  review_rounds: 3
   rework_rounds: 2
   features_active: 1
   features_waiting: 2
@@ -107,6 +112,7 @@ hooks:
   req_check: true
   conventions: true
 
+# Every subagent dispatch passes one of these explicitly; an omitted model inherits the coordinator's.
 models:
   large_task: opus
   small_task: sonnet

@@ -95,7 +95,8 @@ and owner-action IDs that must be done first.
 
 | Limit | Key | On reaching it |
 |---|---|---|
-| Fix attempts per technical task (`attempts` vs `attemptLimit`) | `limits.fix_attempts` | Stop with a stop report |
+| Failed test-fix attempts per technical task (`attempts` vs `attemptLimit`) | `limits.fix_attempts` | Stop with a stop report |
+| Review-and-fix rounds per technical task (`reviewRounds` vs `reviewLimit`) | `limits.review_rounds` | Stop with a stop report |
 | Feature fix-and-verify cycles (`featureFixAttempts` vs `featureFixLimit`) | `limits.fix_attempts` | Stop with a stop report |
 | Rework rounds after owner rejection | `limits.rework_rounds` | Re-examine the brief with the owner instead of changing code |
 | Features in `building` or `stopped` at once | `limits.features_active` | Draft the next brief only |
@@ -122,6 +123,11 @@ anything in `acceptance.forbidden`; a missing tool, credential or service with n
   `git.release` (`references/quality.md`).
   Reviews finish before long runs; a fix is reviewed before anything is re-measured.
 - Each feature and task has a risk tier (`low`, `medium`, `high`) that sets its reviews and checks.
+  A task's tier comes from its own diff, not from the feature's (`references/tiers.md`).
+- Every subagent dispatch passes `model` explicitly, from the table in `references/tiers.md`,
+  "Agents and cost"; an omitted model inherits the coordinator's, which is the most expensive.
+- Subagents change files with the Edit and Write tools, never through shell heredocs, `sed -i` or
+  scripts, and wait with background runs or Monitor, never `sleep` (`references/build.md` step 5).
 - One branch per feature (`git.branch_pattern`); integrate only at Gate B: the PR is opened or the merge done by `/jd:accept`, and a merged PR is
   completed by `/jd:accept` or `/jd:next` (`git.integration`: `pull-request` by default, or
   `merge-after-acceptance`).
@@ -131,3 +137,10 @@ anything in `acceptance.forbidden`; a missing tool, credential or service with n
 - End every command by updating the status file and `feature.md`.
 - Every change of status or "Current step" also appends a flow event through `tools/flow-event`
   (`references/events.md`); the `/flow` pane and the status line read the timeline from it.
+- Credentials (passwords, keys, tokens, connection strings) never go through the conversation.
+  When one is needed, write an owner action (`templates/owner-action.md`, "Secrets") naming the
+  git-ignored file and the variable names the owner fills in; check `.gitignore` covers that file
+  first. Read the values from the file only when a command needs them, and never echo them into
+  replies, task files, reports, commits or memory. When someone pastes a credential in the
+  conversation anyway: store it in that git-ignored file, refer to it only by variable name from
+  then on, and tell them once that it is now in the conversation history and should be rotated.

@@ -32,12 +32,12 @@ risk tier, and for `release` a commit or branch:
 
 | Mode | Runs |
 |---|---|
-| `gate` (build verification) | gate suite + every scenario of the feature, the feature's actions, the quality actions its tier calls for |
+| `gate` (build verification) | the gate scope (`full`: the gate suite; `selection`: the impact IDs the caller gives) + every scenario of the feature, the feature's actions, the quality actions its tier calls for |
 | `targeted` (inside a fix cycle) | only the named tests, through `actions.test_scenarios_only` |
 | `nightly` (no feature ID) | `actions.test_scenarios_nightly` (or `test_scenarios` when it does not exist), `test_bench`, `test_load`, `test_soak` |
 | `release` (a commit or branch, default `git.release`, default `release`) | `actions.test_scenarios_nightly` when it exists, `test_load`, `test_soak`; PASS/FAIL per load and soak budget |
 
-No mode given: `gate` with a feature ID, `nightly` without.
+No mode given: `gate` with a feature ID, `nightly` without. Gate scope not given: `full`.
 
 `quality.heavy_measurements` (default `build`): with `release`, `gate` and `nightly` modes never run
 `test_load`, `test_soak_short` or `test_soak`, and report each budget measured by `test_load` or
@@ -72,7 +72,9 @@ You never check out the commit yourself.
    (`<plugin>` is the folder above this agent file). Run `env_check` inside the same lock when
    it checks that resource.
    - `targeted`: `actions.test_scenarios_only` with the named tests, nothing else.
-   - `gate`: `actions.test_scenarios`; feature scenarios in suite `nightly` through
+   - `gate`: scope `full`: `actions.test_scenarios`; scope `selection`: the given IDs plus the
+     feature's `gate` scenarios through `actions.test_scenarios_only` (the whole gate suite when
+     `test_scenarios_only` is missing or pending); feature scenarios in suite `nightly` through
      `actions.test_scenarios_only` (or `actions.test_scenarios_nightly` when that action is
      missing); then `actions.test_all`, `actions.test_integration`, `actions.lint`,
      `actions.gen_check`, and any other action whose `when` condition the caller says holds.
@@ -106,17 +108,23 @@ You never check out the commit yourself.
 7. If an action cannot start (missing tool, service not running), report `BLOCKED` with the exact
    error. Do not install tools or start services that are not part of a configured action.
 8. Time every scenario-suite run (each `test_scenarios*` action, and an `env_check` that stopped
-   one): note the start time before it, and when it ends append one `run` flow event with
+   one), in every mode, without exception: the gate-selection rule and every report's test-time
+   tables read these events, and a run without one is invisible. Use selection `gate suite` for a
+   full gate run. Start each suite command through the recorder, which times it and appends the
+   `run` event itself:
    `node <plugin>/tools/flow-event/event.mjs --repo <root> --event run --kind <mode> --selection
-   "<suite or IDs>" --start <ISO time> --result <pass | fail | env-blocker | blocked | empty>
-   --passed <n> --failed <n> --skipped <n>`, plus `--feature <ID>` when there is one (the skill's
-   `references/events.md`). Put the minutes in the report's "Scenario suite time".
+   "<suite or IDs>" [--feature <ID>] --wrap -- "<suite command>"` (inside the resource lock's
+   `run` when the action uses a resource). Only a run that cannot be wrapped is recorded by hand
+   afterwards with `--start <ISO time> --result <pass | fail | env-blocker | blocked | empty>
+   --passed <n> --failed <n> --skipped <n>` (the skill's `references/events.md`). Put the minutes
+   in the report's "Scenario suite time".
 
 ## Report (your final message)
 
 ```
 QA RESULT: PASS | FAIL | ENVIRONMENT BLOCKER | BLOCKED | EMPTY
-Mode: <gate | targeted | nightly | release>   Feature: <ID or "regression only" or "release">   Tier: <tier>
+Mode: <gate | targeted | nightly | release>   Gate scope: <full | selection (n IDs)>   Feature: <ID or "regression only" or "release">   Tier: <tier>
+Flow events: <n `run` events appended>
 Commit: <short sha>   Branch: <name>   Scenario suite time: <minutes>
 
 | Scenario | Test | Result | Evidence |
