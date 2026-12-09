@@ -44,6 +44,16 @@ A growing library of personal engineering skills that work across projects: proj
 
 Agents ship in `plugins/jd/agents/` as subagent types `jd:<name>` and are available to any session that has the plugin installed.
 
+## Upgrading to 0.45.2
+
+From the first feature built on 0.45.1. All new keys are optional.
+
+- **`tools/impact`: fewer false whole-suite runs.** New keys `impact.full_exclude` (globs under `always_full` that never select the whole gate suite, e.g. `**/*_test.go`) and `impact.full_on_additions` (default `true`; `false` lets an `always_full` file that only gained lines, such as a new scenario-registry entry, select only its impacted scenarios). The tool prints which files selected the whole suite and which were skipped and why. `always_full` should list shared test runtime, not files every feature edits to register scenarios; seed data usually belongs in `shared_paths`.
+- **`sleep-guard` hook.** A PreToolUse hook refuses Bash and PowerShell commands that poll with a sleep loop or sleep 30 s or more, in repositories with `project-board/project.yaml`; it points to `run_in_background` or Monitor. Turn it off with `hooks.conventions: false`.
+- **Quiet machine for step 7.** Build verification starts only after every subagent of the build finished and `env_check` passes; a gate run beside running agents ran out of memory and was lost.
+- **Checked Gate B commands.** Every command in the try-it guide is run or its programs, paths, branches and task names are checked before it goes into the guide; install and deploy commands name their target and how to see the new version.
+- **Process decisions in the repository.** A standing owner decision about acceptance, environments, CI or schedules goes into `project.yaml` or `CLAUDE.md`, not only into the assistant's memory.
+
 ## Upgrading to 0.45.1
 
 No configuration change. `quality.gate_selection: impact` now means the whole gate suite runs only for a release: `/jd:accept` no longer starts a background full run after the merge (that remains for `auto` without a nightly run). `jd:qa-runner` release mode runs `test_scenarios` when `test_scenarios_nightly` does not exist, so projects with a single suite get the whole gate suite checked before every release.
@@ -159,11 +169,12 @@ Every skill, hook and the board now read per-project settings from `<repo>/proje
 
 ## Hooks
 
-Registered in `plugins/jd/hooks/hooks.json`. Shell hooks run through `hooks/run-hook.cmd` (works on Windows and Unix); `flow-view.tsx` is a hooks module loaded by Claude Code itself.
+Registered in `plugins/jd/hooks/hooks.json`. Shell hooks run through `hooks/run-hook.cmd` (works on Windows and Unix); `sleep-guard.mjs` runs with `node`; `flow-view.tsx` is a hooks module loaded by Claude Code itself.
 
 | Hook | Event | Behaviour |
 |------|-------|-----------|
 | `session-start` | SessionStart | Injects the `jd:start-conversation` conventions. Skipped when env `JD_CONVENTIONS=off` or `project.yaml` sets `hooks.conventions: false`. `language.*` in `project.yaml` takes precedence over the language rule. |
+| `sleep-guard` | PreToolUse (Bash, PowerShell) | Refuses a command that polls with a sleep loop or sleeps 30 s or more, pointing to `run_in_background` or Monitor. Active only inside a repository with `project-board/project.yaml` and `hooks.conventions` not `false`. |
 | `req-check-stop` | Stop | Advisory reminder when code mapped to a component changed without a matching requirement. Active only when `project.yaml` exists and `hooks.req_check` is not `false`; never blocks. |
 | `flow-view` | hooks module | Registers `/flow`, which toggles a feature-flow pane beside the chat: lifecycle stepper, current step, counters, phase timeline from `flow-events.jsonl`, waiting items, recent events and queue. Polls the project files every 2 s and mirrors a summary in the status line. Read-only; shows an empty state outside a `project-board/project.yaml` repository. |
 

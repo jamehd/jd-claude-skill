@@ -151,8 +151,10 @@ event (`events.md`: phase `build`, or `verify` for step 7).
        `tee`, `Set-Content`): quoting breaks, a partial replace leaves broken syntax, and an
        agent isolated in a worktree has such commands refused. The shell is for running builds,
        tests, git and read-only inspection.
-     - Never `sleep` to wait. Start a long command with `run_in_background` and wait for its
-       completion notice, or use Monitor with an until-loop on a condition.
+     - Never `sleep` to wait, and never write a `for`/`while`/`until` loop with `sleep` in a shell
+       command to poll a file or a service. Start a long command with `run_in_background` and wait
+       for its completion notice, or use the Monitor tool with an until-loop on a condition. The
+       plugin's `sleep-guard` hook refuses such commands in this repository.
      - Read a file before editing it; after a failed edit, read it again rather than retrying from
        memory.
    - Implementers run the inner loop only: `actions.test_all`, the task's own scenarios and the
@@ -201,6 +203,10 @@ event (`events.md`: phase `build`, or `verify` for step 7).
    each fix is reviewed on its own diff before anything is re-measured (`tiers.md`, "Order").
 7. Rebase on `git.main`, then verify once, fast checks before measurements (`tiers.md`, "Order");
    take `measure.lock` for the measurements; all must pass:
+   - Start only on a quiet machine: every subagent of this build has finished (none still running
+     in the background), no other build or heavy run of this repository is active, and
+     `actions.env_check` passes. A gate run started beside running agents ran out of memory and
+     was lost; waiting a few minutes is cheaper than repeating a full run.
    - Decide the gate scope from `quality.gate_selection` (`tiers.md`, "Gate selection"): `full`, or
      the selection from `node <plugin>/tools/impact/impact.mjs --repo <repository root> --base
      $(git merge-base <git.main> HEAD)`. Write the choice and its reason to the report.
@@ -236,6 +242,11 @@ event (`events.md`: phase `build`, or `verify` for step 7).
    try-it steps work, `owner` scenarios first, without changing real data beyond what the steps
    themselves do and never touching `acceptance.forbidden`; any fix here is a counted cycle and
    repeats step 7.
+   Every command the guide gives the owner is checked before it goes into the guide: run it when
+   it is safe to run here, otherwise check that each program, script, path, branch and task name
+   in it exists (`task --list`, `Test-Path`, `git branch`). A command that installs or deploys
+   (a mobile build onto the owner's device, a server deploy) says so in the guide, with the device
+   or server it targets and how to tell the new version is running.
 10. Report: `report.md` is **created once** from the template on the first build; later builds
     update it in place and keep `Rework round` and the rework history. Fill "Time and cost" with
     `node <plugin>/tools/usage-report/usage.mjs --repo <repository root> --since <first commit of the branch>`

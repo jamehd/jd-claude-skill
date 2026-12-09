@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { covers, overlaps, parseArgs, parseCatalogue, selectScenarios } from './impact.mjs';
+import { covers, overlaps, parseArgs, parseCatalogue, parseNumstat, selectScenarios } from './impact.mjs';
 
 const CLI = fileURLToPath(new URL('./impact.mjs', import.meta.url));
 
@@ -75,6 +75,49 @@ test('a change under always_full selects the whole gate suite plus other impacte
   assert.deepEqual(r.scenarios.map((s) => s.id), ['A-S1', 'A-S2', 'B-S1', 'B-S2', 'D-S1']);
 });
 
+test('full_exclude and full_on_additions keep always_full changes from selecting the whole suite', () => {
+  const cat = parseCatalogue(CATALOGUE);
+  const impactCfg = { always_full: ['tools/e2e', 'tools/seed'], full_exclude: ['**/*_test.go'] };
+  const files = ['tools/e2e/registry_test.go', 'tools/e2e/selection.go', 'tools/seed/fixture.go'];
+  const strict = selectScenarios(cat, files, impactCfg, new Set(['tools/e2e/selection.go']));
+  assert.deepEqual(strict.fullBy, ['tools/e2e/selection.go', 'tools/seed/fixture.go']);
+  assert.deepEqual(strict.fullSkipped, [{ file: 'tools/e2e/registry_test.go', why: 'impact.full_exclude' }]);
+  const lenient = selectScenarios(cat, files, { ...impactCfg, full_on_additions: false }, new Set(['tools/e2e/selection.go']));
+  assert.deepEqual(lenient.fullBy, ['tools/seed/fixture.go']);
+  assert.deepEqual(lenient.fullSkipped.map((s) => s.why), ['impact.full_exclude', 'lines added only']);
+  const none = selectScenarios(cat, files.slice(0, 2), { ...impactCfg, full_on_additions: false }, new Set(['tools/e2e/selection.go']));
+  assert.equal(none.full, false);
+  assert.deepEqual(none.scenarios, []);
+});
+
+test('parseNumstat reads deleted counts and marks binary files as edited', () => {
+  assert.deepEqual(parseNumstat('3\t0\ta/b.go\n1\t2\tc d.go\n-\t-\timg.png\n'), [
+    { file: 'a/b.go', deleted: 0 },
+    { file: 'c d.go', deleted: 2 },
+    { file: 'img.png', deleted: Infinity }
+  ]);
+});
+
+test('the CLI skips the whole suite for an always_full file that only gained lines', () => {
+  const { repo, write, git } = makeRepo();
+  git('checkout', '-q', 'main');
+  write('tools/e2e/selection.go', 'a\nb\n');
+  write('project-board/project.yaml', 'git: { main: main }\nimpact: { always_full: [tools/e2e], full_on_additions: false }\n');
+  git('add', '-A');
+  git('commit', '-q', '-m', 'harness');
+  git('checkout', '-q', '-b', 'feat/Y');
+  write('tools/e2e/selection.go', 'a\nb\nc\n');
+  git('commit', '-q', '-am', 'T-003: register Y');
+  const added = cli(repo, '--task', 'T-003', '--no-worktree');
+  assert.equal(added.status, 0, added.stderr);
+  assert.equal(added.stdout.trim(), '');
+  assert.match(added.stderr, /not the whole gate suite for tools\/e2e\/selection\.go: lines added only/);
+  write('tools/e2e/selection.go', 'a\nc\n');
+  const edited = JSON.parse(cli(repo, '--format', 'json').stdout);
+  assert.equal(edited.full, true);
+  assert.deepEqual(edited.fullBy, ['tools/e2e/selection.go']);
+});
+
 test('parseArgs rejects mixed selections and unknown options', () => {
   assert.throws(() => parseArgs(['--range', 'a..b', '--files', 'x']), /use one of/);
   assert.throws(() => parseArgs(['--task', 'T-1', '--range', 'a..b']), /use one of/);
@@ -102,7 +145,7 @@ function makeRepo() {
   git('commit', '-q', '-am', 'T-002: task change');
   write('backend/internal/auth/tokens.go', 'v2');
   git('commit', '-q', '-am', 'T-001: shorter tokens');
-  return { repo, write };
+  return { repo, write, git };
 }
 
 const cli = (repo, ...args) => spawnSync(process.execPath, [CLI, '--repo', repo, ...args], { encoding: 'utf8' });

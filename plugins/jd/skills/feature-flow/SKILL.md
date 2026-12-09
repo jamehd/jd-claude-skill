@@ -137,6 +137,10 @@ anything in `acceptance.forbidden`; a missing tool, credential or service with n
 - End every command by updating the status file and `feature.md`.
 - Every change of status or "Current step" also appends a flow event through `tools/flow-event`
   (`references/events.md`); the `/flow` pane and the status line read the timeline from it.
+- A standing decision the owner makes about the process (how acceptance is run, which environment,
+  where CI runs, test schedules) is written into `project.yaml` (`acceptance.environment`, the
+  `acceptance_*` actions, `quality.*`) or the project's `CLAUDE.md` and committed, not kept only in
+  the assistant's memory, so every session and machine follows it.
 - Credentials (passwords, keys, tokens, connection strings) never go through the conversation.
   When one is needed, write an owner action (`templates/owner-action.md`, "Secrets") naming the
   git-ignored file and the variable names the owner fills in; check `.gitignore` covers that file

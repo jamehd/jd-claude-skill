@@ -103,9 +103,11 @@ const EMPTY_CELLS = new Set(['-', '—', '–', 'none', 'n/a']);
 // Only suites a targeted scenario run can execute; release budgets are measured by load, soak or bench.
 const TARGETABLE_SUITES = new Set(['gate', 'nightly']);
 
-export function selectScenarios(scenarios, files, impact = {}) {
+export function selectScenarios(scenarios, files, impact = {}, additionsOnly = new Set()) {
   const shared = impact.shared_paths ?? [];
   const full = impact.always_full ?? [];
+  const fullExclude = impact.full_exclude ?? [];
+  const fullOnAdditions = impact.full_on_additions ?? true;
   const runnable = scenarios.filter((s) => s.state === 'active' && TARGETABLE_SUITES.has(s.suite));
   const picked = new Map();
   const pick = (s, why) => {
@@ -114,8 +116,13 @@ export function selectScenarios(scenarios, files, impact = {}) {
     if (!entry.because.includes(why)) entry.because.push(why);
   };
   const fullBy = [];
+  const fullSkipped = [];
   for (const file of files.map(normalize)) {
-    if (full.some((g) => covers(g, file))) fullBy.push(file);
+    if (full.some((g) => covers(g, file))) {
+      if (fullExclude.some((g) => covers(g, file))) fullSkipped.push({ file, why: 'impact.full_exclude' });
+      else if (!fullOnAdditions && additionsOnly.has(file)) fullSkipped.push({ file, why: 'lines added only' });
+      else fullBy.push(file);
+    }
     const sharedHits = shared.filter((s) => covers(s, file));
     for (const s of runnable) {
       if (s.modules.some((m) => covers(m, file) || sharedHits.some((h) => overlaps(m, h)))) pick(s, file);
@@ -126,6 +133,7 @@ export function selectScenarios(scenarios, files, impact = {}) {
   return {
     full: fullBy.length > 0,
     fullBy,
+    fullSkipped,
     scenarios: [...picked.values()].sort((a, b) => order.get(a.id) - order.get(b.id)),
     unmapped: runnable.filter((s) => !s.modules.length).map((s) => s.id)
   };
@@ -146,26 +154,45 @@ export function mentionsId(text, id) {
   return new RegExp(`(^|[^A-Za-z0-9])${escaped}($|[^A-Za-z0-9])`, 'i').test(text);
 }
 
+export function parseNumstat(text) {
+  const out = [];
+  for (const line of lines(text)) {
+    const [added, deleted, ...rest] = line.split('\t');
+    if (!rest.length) continue;
+    out.push({ file: normalize(rest.join('\t')), deleted: deleted === '-' ? Infinity : Number(deleted) });
+  }
+  return out;
+}
+
 export function changedFiles(repo, o, config) {
-  if (o.files) return { base: null, files: o.files.split(',').map(normalize).filter(Boolean) };
-  if (o.range) return { base: o.range, files: lines(git(repo, ['diff', '--name-only', '--no-renames', o.range])) };
-  const base = o.base ?? git(repo, ['merge-base', resolveMainBranch(repo, config), 'HEAD']).trim();
-  const files = new Set();
-  if (o.task) {
-    const log = git(repo, ['log', '--no-merges', '--format=%H%x00%B%x01', `${base}..HEAD`]);
-    for (const entry of log.split('\x01')) {
-      const [sha, message] = entry.trim().split('\x00');
-      if (!sha || !mentionsId(message ?? '', o.task)) continue;
-      for (const f of lines(git(repo, ['diff-tree', '--no-commit-id', '--name-only', '--no-renames', '-r', sha]))) files.add(f);
-    }
+  if (o.files) return { base: null, files: o.files.split(',').map(normalize).filter(Boolean), additionsOnly: new Set() };
+  const deleted = new Map();
+  const add = (text) => {
+    for (const { file, deleted: d } of parseNumstat(text)) deleted.set(file, (deleted.get(file) ?? 0) + d);
+  };
+  let base;
+  if (o.range) {
+    base = o.range;
+    add(git(repo, ['diff', '--numstat', '--no-renames', o.range]));
   } else {
-    for (const f of lines(git(repo, ['diff', '--name-only', '--no-renames', `${base}..HEAD`]))) files.add(f);
+    base = o.base ?? git(repo, ['merge-base', resolveMainBranch(repo, config), 'HEAD']).trim();
+    if (o.task) {
+      const log = git(repo, ['log', '--no-merges', '--format=%H%x00%B%x01', `${base}..HEAD`]);
+      for (const entry of log.split('\x01')) {
+        const [sha, message] = entry.trim().split('\x00');
+        if (!sha || !mentionsId(message ?? '', o.task)) continue;
+        add(git(repo, ['diff-tree', '--no-commit-id', '--numstat', '--no-renames', '-r', '--root', sha]));
+      }
+    } else {
+      add(git(repo, ['diff', '--numstat', '--no-renames', `${base}..HEAD`]));
+    }
+    if (o.worktree) {
+      add(git(repo, ['diff', '--numstat', '--no-renames', 'HEAD']));
+      for (const f of lines(git(repo, ['ls-files', '--others', '--exclude-standard']))) add(`1\t0\t${f}`);
+    }
   }
-  if (o.worktree) {
-    for (const f of lines(git(repo, ['diff', '--name-only', '--no-renames', 'HEAD']))) files.add(f);
-    for (const f of lines(git(repo, ['ls-files', '--others', '--exclude-standard']))) files.add(f);
-  }
-  return { base, files: [...files].sort() };
+  const files = [...deleted.keys()].sort();
+  return { base, files, additionsOnly: new Set(files.filter((f) => deleted.get(f) === 0)) };
 }
 
 export function catalogueFile(repo, config) {
@@ -178,8 +205,8 @@ export function impact(o) {
   const file = catalogueFile(o.repo, config);
   if (!existsSync(file)) throw new Error(`no scenario catalogue at ${file}`);
   const scenarios = parseCatalogue(readFileSync(file, 'utf8'));
-  const { base, files } = changedFiles(o.repo, o, config);
-  const selected = selectScenarios(scenarios, files, config.impact);
+  const { base, files, additionsOnly } = changedFiles(o.repo, o, config);
+  const selected = selectScenarios(scenarios, files, config.impact, additionsOnly);
   return { base, files, ids: selected.scenarios.map((s) => s.id), ...selected };
 }
 
@@ -191,6 +218,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     else console.log(r.ids.join(o.sep));
     const notes = [`impact: ${r.ids.length} scenario(s) from ${r.files.length} changed file(s)`];
     if (r.full) notes.push(`whole gate suite selected by ${r.fullBy.join(', ')} (impact.always_full)`);
+    for (const s of r.fullSkipped) notes.push(`not the whole gate suite for ${s.file}: ${s.why}`);
     if (r.unmapped.length) notes.push(`${r.unmapped.length} active scenario(s) without Modules: ${r.unmapped.join(', ')}`);
     console.error(notes.join('\n'));
   } catch (e) {

@@ -46,8 +46,13 @@ resources: []
 impact:
   # A change under one of these selects every active scenario that lists the path or anything inside it.
   shared_paths: []
-  # A change under one of these selects the whole gate suite.
+  # A change under one of these selects the whole gate suite. List shared test runtime only, not a
+  # file every feature edits to register its scenarios, or every build runs the whole suite.
   always_full: []
+  # Never select the whole suite for these, even under always_full (e.g. "**/*_test.go").
+  full_exclude: []
+  # false: an always_full file that only gained lines (a registry entry, a seed row) does not select it.
+  full_on_additions: true
 
 design_system: DESIGN_SYSTEM.md
 

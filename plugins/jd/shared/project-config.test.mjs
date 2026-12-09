@@ -51,7 +51,7 @@ test('missing file returns found:false with all defaults', () => {
   assert.deepEqual(c.limits, { fix_attempts: 3, review_rounds: 3, rework_rounds: 2, features_active: 1 })
   assert.equal(c.language.docs, 'en')
   assert.deepEqual(c.resources, [])
-  assert.deepEqual(c.impact, { shared_paths: [], always_full: [] })
+  assert.deepEqual(c.impact, { shared_paths: [], always_full: [], full_exclude: [], full_on_additions: true })
 })
 
 test('NetbarBox-shaped partial file keeps P1 values and defaults new keys', () => {
@@ -148,6 +148,8 @@ test('wrong types throw with key', () => {
     ['resources: [3]', 'resources'],
     ['impact: { shared_paths: backend/auth }', 'impact.shared_paths'],
     ['impact: { always_full: [3] }', 'impact.always_full'],
+    ['impact: { full_exclude: "**/*_test.go" }', 'impact.full_exclude'],
+    ['impact: { full_on_additions: "no" }', 'impact.full_on_additions'],
     ['actions: { test_scenarios: { run: "e2e", resources: [emulator] } }', 'actions.test_scenarios.resources'],
     ['resources: [emulator]' + String.fromCharCode(10) + 'actions: { test_scenarios: { run: "e2e", resources: emulator } }', 'actions.test_scenarios.resources']
   ]

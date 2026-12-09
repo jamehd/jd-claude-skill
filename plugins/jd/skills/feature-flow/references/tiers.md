@@ -127,7 +127,10 @@ What build step 7 runs as "the gate suite" (`quality.gate_selection`, default `a
 | `auto` | `full` while the last recorded full gate run (the newest `run` flow event with kind `gate` whose selection starts with `gate suite`) took no longer than `quality.gate_suite_minutes`; the selection once it took longer. With `gate_suite_minutes: 0` (no budget) always `full` |
 
 - When `tools/impact` reports the whole gate suite (`impact.always_full`), the selection is the
-  whole gate suite.
+  whole gate suite. The report names the files that caused it (`tools/impact` prints them). A file
+  that every feature edits to add its scenarios (a scenario registry, seed rows) must not force
+  this: when it does, propose to the owner, in the report and once, moving it out of
+  `always_full`, adding it to `impact.full_exclude`, or setting `impact.full_on_additions: false`.
 - With the selection, the whole gate suite still runs, without blocking the merge: in `jd:qa-runner`
   `release` mode before every release (always), and in `nightly` mode on `git.main` when the
   project runs one. A failure there is a release-blocking fix task (`## Release gate`).
